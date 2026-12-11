@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C&amp;A Pay | Simulador Teste A/B — Limite Temporário Dezembro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #EDEDEB;
+  --panel: #FFFFFF;
+  --ink: #0A0A0A;
+  --on-ink: #FFFFFF;
+  --muted: #666666;
+  --line: #D8D8D6;
+  --soft: #F6F6F5;
+  --wa-dark: #075E54;
+  --wa-teal: #008069;
+  --wa-bg: #EFEAE2;
+  --wa-out: #D9FDD3;
+  --cea-blue: #002B49;
+  --muse-purple: #6D28D9;
+  --ui-font: "Instrument Sans", system-ui, sans-serif;
+  --wa-font: "Instrument Sans", Roboto, Helvetica, Arial, sans-serif;
+  --mono-font: "JetBrains Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--ui-font); font-size: 13.5px; line-height: 1.45; display: flex; flex-direction: column; min-height: 100vh; }
+button { cursor: pointer; font-family: inherit; }
+
+/* Topbar */
+.topbar { background: #0A0A0A; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; min-height: 58px; border-bottom: 1px solid #222; flex-wrap: wrap; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand b { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+.brand span { font-size: 13px; color: #A8A8A8; border-left: 1px solid #333; padding-left: 12px; margin-left: 4px; }
+.campaign-badge { background: #1E1E1E; border: 1px solid #383838; color: #E8E8E8; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; display: flex; align-items: center; gap: 6px; }
+.campaign-badge i { width: 7px; height: 7px; border-radius: 50%; background: #25D366; display: inline-block; }
+
+/* Grid Principal — barra lateral esquerda alargada para 385px para evitar quebra nas badges */
+.bench { flex: 1; display: grid; grid-template-columns: 385px minmax(390px, 1fr) 365px; gap: 16px; padding: 16px; min-height: 0; }
+@media (max-width: 1180px) {
+  .bench { grid-template-columns: 1fr; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+.panel-head { padding: 14px 16px; border-bottom: 1px solid var(--line); background: #FAF9F8; }
+.panel-head h2 { margin: 0; font-size: 14px; font-weight: 700; color: #111; }
+.panel-head p { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; }
+.panel-body { overflow-y: auto; padding: 14px 16px; flex: 1; }
+
+/* Navegação de Versões A/B e Caminho de Simulação na Lateral Esquerda */
+.section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 0 0 8px; display: block; }
+.version-nav { display: flex; flex-direction: column; gap: 10px; }
+.version-card { width: 100%; text-align: left; background: var(--soft); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 13px; transition: all 0.15s ease; display: flex; flex-direction: column; gap: 6px; }
+.version-card:hover { background: #EFEFED; border-color: #B8B8B4; }
+.version-card.active { background: #0A0A0A; border-color: #0A0A0A; color: #FFFFFF; box-shadow: 0 4px 12px rgba(0,0,0,0.14); }
+.version-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; }
+.version-badges-group { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.version-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; padding: 2px 7px; border-radius: 4px; background: #E2E2DF; color: #222; white-space: nowrap; }
+.version-card.active .version-badge { background: #25D366; color: #052E16; }
+.version-cat-tag { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; padding: 2px 6px; border-radius: 4px; background: #EDE9FE; color: #5B21B6; white-space: nowrap; }
+.version-cat-tag.utility { background: #E0F2FE; color: #0369A1; }
+.version-status { font-size: 10.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.version-card.active .version-status { color: #A3E635; }
+.version-title { font-size: 13.5px; font-weight: 700; color: #111; }
+.version-card.active .version-title { color: #FFFFFF; }
+.version-desc { font-size: 11.5px; line-height: 1.4; color: #555; }
+.version-card.active .version-desc { color: #D4D4D4; }
+
+/* Seletor de Modo de Interação (Seleção de Opção vs Input Livre) */
+.mode-box { margin-top: 14px; padding: 12px; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 10px; }
+.mode-box-title { font-size: 11.5px; font-weight: 700; color: #0F172A; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+.mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mode-tab { background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 8px; padding: 8px 8px; text-align: left; transition: 0.15s; display: flex; flex-direction: column; gap: 2px; }
+.mode-tab:hover { border-color: #64748B; background: #F1F5F9; }
+.mode-tab.active { background: #002B49; border-color: #002B49; color: #FFFFFF; }
+.mode-tab b { font-size: 11.5px; display: block; }
+.mode-tab span { font-size: 10px; opacity: 0.85; line-height: 1.25; display: block; }
+
+.placeholder-note { margin-top: 12px; padding: 10px 12px; background: #FFF9E6; border: 1px dashed #D4A106; border-radius: 8px; font-size: 11px; line-height: 1.45; color: #735100; }
+.placeholder-note b { display: block; margin-bottom: 3px; color: #5B4000; }
+
+.reset-btn { width: 100%; background: #FFF; color: var(--ink); border: 1px solid var(--line); padding: 10px; border-radius: 8px; font-weight: 600; font-size: 12.5px; margin-top: 12px; transition: 0.15s; }
+.reset-btn:hover { background: #EFEFEF; }
+
+/* Simulador WhatsApp Central — Interface Realista Android/WhatsApp */
+.stage { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.phone { width: 382px; height: 780px; background: #14171A; border-radius: 40px; padding: 10px; box-shadow: 0 24px 48px rgba(0,0,0,0.38), inset 0 0 0 2px #2B3036; position: relative; }
+.phone-notch { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; background: #0A0C0E; border-radius: 50%; z-index: 20; box-shadow: inset 0 0 2px rgba(255,255,255,0.2); }
+.screen { background: var(--wa-bg); border-radius: 30px; height: 100%; overflow: hidden; display: flex; flex-direction: column; font-family: var(--wa-font); position: relative; }
+
+/* Barra de Status Realista */
+.status { height: 26px; background: var(--wa-dark); color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 2px 16px 0; font-size: 11px; font-weight: 600; }
+.status-left { display: flex; align-items: center; gap: 5px; }
+.status-right { display: flex; align-items: center; gap: 5px; font-size: 10px; }
+
+/* Cabeçalho WhatsApp Realista */
+.wa-head { background: var(--wa-dark); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.18); z-index: 5; }
+.wa-head-left { display: flex; align-items: center; gap: 8px; }
+.wa-back { font-size: 16px; color: #fff; opacity: 0.95; padding-right: 2px; }
+.wa-head .av { width: 34px; height: 34px; border-radius: 50%; background: #0A0A0A; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 11px; border: 1px solid rgba(255,255,255,0.25); }
+.wa-head .who b { display: flex; align-items: center; gap: 4px; font-size: 13.5px; line-height: 1.2; }
+.verified-badge { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; border-radius: 50%; background: #25D366; color: #075E54; font-size: 9px; font-weight: 900; }
+.wa-head .who span { font-size: 10.5px; opacity: 0.85; display: block; transition: 0.15s; }
+.wa-head .who span.typing-status { color: #A3E635; font-weight: 600; opacity: 1; }
+.wa-head-actions { display: flex; align-items: center; gap: 12px; font-size: 15px; opacity: 0.9; padding-right: 4px; }
+
+/* Área de Mensagens */
+.chat { flex: 1; overflow-y: auto; padding: 10px 10px 12px; background-image: radial-gradient(rgba(7,94,84,0.06) 1px, transparent 1.2px); background-size: 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+.day { margin: 4px auto 2px; background: #FFFFFF; color: #54656F; font-size: 10.5px; padding: 3px 9px; border-radius: 7px; width: max-content; box-shadow: 0 1px 0.5px rgba(0,0,0,0.12); text-align: center; font-weight: 600; }
+.row { display: flex; margin: 1px 0; width: 100%; }
+.row.in { justify-content: flex-start; }
+.row.out { justify-content: flex-end; }
+
+.bub { max-width: 88%; padding: 7px 9px; border-radius: 8px; font-size: 12.8px; line-height: 1.36; color: #111B21; background: #fff; box-shadow: 0 1px 0.5px rgba(0,0,0,0.13); position: relative; word-wrap: break-word; }
+.row.in .bub { border-top-left-radius: 2px; }
+.row.out .bub { background: var(--wa-out); border-top-right-radius: 2px; }
+.bub p { margin: 0 0 6px 0; }
+.bub p:last-child { margin-bottom: 0; }
+.bub img.msg-img { width: 100%; height: 148px; border-radius: 6px; margin-bottom: 6px; display: block; object-fit: cover; background: #e8e8e8; }
+.meta { float: right; margin: 3px 0 -2px 8px; font-size: 10px; color: #667781; }
+.meta .ticks { color: #53BDEB; font-weight: 700; margin-left: 2px; }
+
+/* Bolha de Digitando */
+.typing-bub { padding: 10px 14px; display: inline-flex; align-items: center; gap: 4px; width: max-content; }
+.typing-dot { width: 6px; height: 6px; border-radius: 50%; background: #8696A0; animation: waTyping 1.2s infinite ease-in-out; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes waTyping {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Botões Nativos do Chat */
+.stacked-menu { display: flex; flex-direction: column; gap: 4px; margin-top: 3px; width: 88%; }
+.stacked-menu button { border: 0; background: #fff; color: var(--wa-teal); font-weight: 600; font-size: 12.5px; padding: 9px; border-radius: 8px; text-align: center; width: 100%; box-shadow: 0 1px 0.5px rgba(0,0,0,0.13); cursor: pointer; transition: 0.15s; }
+.stacked-menu button:hover { background: #F8F9FA; }
+
+/* Botão de Ação Auxiliar (Inatividade) */
+.chat-action-menu { display: flex; flex-direction: column; gap: 5px; margin: 4px 0; width: 100%; }
+.btn-chat-action.alt { background: #FFF8E6; border: 1px solid #E2B93B; border-radius: 8px; padding: 8px 10px; font-size: 11.5px; font-weight: 600; color: #735100; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.06); transition: 0.15s; }
+.btn-chat-action.alt:hover { background: #FFEFA8; }
+
+/* Carrossel Horizontal WhatsApp (Categorias / Faixas) */
+.carousel-container { width: 100%; overflow-x: auto; padding: 4px 2px 8px; display: flex; gap: 8px; scrollbar-width: thin; }
+.carousel-card { flex: 0 0 190px; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.16); display: flex; flex-direction: column; }
+.carousel-card img { width: 100%; height: 108px; object-fit: cover; background: #E9ECEF; display: block; }
+.carousel-card-body { padding: 8px 10px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.carousel-card-title { font-weight: 700; font-size: 12px; color: #111; margin-bottom: 3px; }
+.carousel-card-desc { font-size: 11px; color: #54656F; line-height: 1.35; margin-bottom: 8px; }
+.carousel-card button { background: #F0F4F4; border: none; color: var(--wa-teal); font-weight: 600; font-size: 11.5px; padding: 7px 6px; border-radius: 6px; width: 100%; cursor: pointer; text-align: center; }
+.carousel-card button:hover { background: #E1ECEC; }
+
+/* Vitrine Assistente de Moda (Shopping Muse) - Padrão Oficial WhatsApp */
+.muse-vitrine-header { background: #fff; border-radius: 8px 8px 0 0; padding: 6px 10px; font-size: 12.5px; font-weight: 700; color: #111B21; display: flex; justify-content: space-between; align-items: center; max-width: 88%; box-shadow: 0 1px 0.5px rgba(0,0,0,0.1); margin-bottom: -4px; }
+.muse-vitrine-header .meta { float: none; margin: 0 0 0 8px; }
+
+.muse-product-card { flex: 0 0 215px; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.18); display: flex; flex-direction: column; border: 1px solid #E5E7EB; }
+.muse-product-card img { width: 100%; height: 148px; object-fit: cover; background: #F3F4F6; display: block; }
+.muse-product-body { padding: 8px 10px 7px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.muse-copy-line { font-size: 12px; color: #111B21; line-height: 1.35; margin-bottom: 5px; }
+.muse-copy-line b { font-weight: 700; }
+.muse-price-line { font-size: 12px; color: #111B21; margin-bottom: 4px; }
+.muse-price-line del { color: #667781; margin-right: 4px; }
+.muse-price-line b { font-weight: 700; }
+.muse-size-line { font-size: 11.5px; color: #3B4A54; margin-bottom: 5px; }
+
+.muse-card-buttons { border-top: 1px solid #E9EDEF; display: flex; flex-direction: column; }
+.muse-card-btn { border: 0; border-bottom: 1px solid #E9EDEF; background: #fff; color: var(--wa-teal); font-weight: 600; font-size: 12px; padding: 7px 6px; text-align: center; width: 100%; display: flex; align-items: center; justify-content: center; gap: 5px; transition: 0.15s; text-decoration: none; }
+.muse-card-btn:last-child { border-bottom: none; }
+.muse-card-btn:hover { background: #F5F7F6; }
+
+/* Card Final "Quer mais sugestões?" do Carrossel */
+.muse-more-card { flex: 0 0 215px; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.18); display: flex; flex-direction: column; border: 1px solid #E5E7EB; }
+.muse-more-banner { height: 115px; background: linear-gradient(135deg, #4F46E5 0%, #3B82F6 50%, #6366F1 100%); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.92); font-size: 26px; }
+.muse-more-body { padding: 10px; flex: 1; display: flex; flex-direction: column; justify-content: flex-start; }
+.muse-more-title { font-weight: 700; font-size: 12.5px; color: #111B21; margin-bottom: 6px; }
+.muse-more-desc { font-size: 12px; color: #3B4A54; line-height: 1.38; }
+
+/* Notificação Visual de Conexão com Assistente de Moda */
+.muse-transition { background: #F4EFFC; border-left: 3px solid #7E3AF2; padding: 7px 10px; border-radius: 6px; font-size: 11.5px; color: #5119B7; margin: 3px 0 5px; }
+.muse-transition .trans-header { font-weight: 700; margin-bottom: 2px; }
+.muse-transition .trans-payload { font-family: var(--mono-font); font-size: 10.5px; color: #2E1065; background: #EDE5F8; padding: 3px 6px; border-radius: 4px; display: inline-block; margin-top: 2px; word-break: break-word; }
+
+/* Barra Inferior Realista do WhatsApp (Composer + Barra de Navegação Android) */
+.wa-footer-wrap { background: var(--wa-bg); padding: 4px 8px 6px; display: flex; flex-direction: column; gap: 4px; z-index: 10; }
+.wa-composer-row { display: flex; align-items: flex-end; gap: 6px; }
+.wa-input-pill { flex: 1; background: #FFFFFF; border-radius: 22px; padding: 7px 12px; display: flex; align-items: center; gap: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.12); min-height: 40px; }
+.wa-emoji-icon { font-size: 16px; color: #667781; line-height: 1; user-select: none; }
+.wa-input-pill input { flex: 1; border: none; outline: none; background: transparent; font-size: 12.5px; color: #111B21; font-family: inherit; min-width: 0; }
+.wa-input-pill input::placeholder { color: #8696A0; }
+.wa-send-circle { width: 40px; height: 40px; border-radius: 50%; background: var(--wa-teal); color: #FFFFFF; border: none; display: grid; place-items: center; font-size: 15px; box-shadow: 0 1px 2px rgba(0,0,0,0.2); flex-shrink: 0; transition: 0.15s; }
+.wa-send-circle:hover { background: #006b57; transform: scale(1.03); }
+
+.android-nav { height: 22px; background: #0B141A; color: #8696A0; display: flex; align-items: center; justify-content: space-around; font-size: 12px; padding: 0 28px; }
+.android-nav span { opacity: 0.75; }
+
+/* Painel Direito */
+.exec-item { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 12px; }
+.exec-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.exec-item h3 { margin: 0 0 4px 0; font-size: 13px; font-weight: 700; color: var(--cea-blue); }
+.exec-item p { margin: 0; font-size: 12px; color: #444; line-height: 1.45; }
+.exec-tag { display: inline-block; background: #E9ECEF; color: #495057; font-size: 10.5px; font-weight: 600; padding: 2px 6px; border-radius: 4px; margin-bottom: 6px; }
+.exec-tag.highlight { background: #E6F4EA; color: #137333; }
+.exec-tag.muse { background: #EDE9FE; color: #5B21B6; }
+.exec-tag.utility { background: #E0F2FE; color: #0369A1; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <b>C&amp;A Pay</b>
+    <span>Simulador Teste A/B · Limite Temporário</span>
+  </div>
+  <div class="campaign-badge"><i></i> Campanha Dezembro · Teste A/B</div>
+</header>
+
+<div class="bench">
+  
+  <!-- Painel Esquerdo: Navegação Teste A/B + Modo de Interação -->
+  <aside class="panel">
+    <div class="panel-head">
+      <h2>Configuração da Simulação</h2>
+      <p>Escolha a variante do Teste A/B e o caminho de interação:</p>
+    </div>
+    <div class="panel-body">
+      <span class="section-label">1. Variante do Teste A/B</span>
+      <div class="version-nav">
+        
+        <button type="button" class="version-card active" id="btn-versaoB" onclick="selecionarVersao('versaoB')">
+          <div class="version-card-top">
+            <div class="version-badges-group">
+              <span class="version-badge">Versão B</span>
+              <span class="version-cat-tag">Template Marketing</span>
+            </div>
+            <span class="version-status" id="status-versaoB">● Em visualização</span>
+          </div>
+          <div class="version-title">🛍️ Carrossel de Categorias + Vitrine Muse</div>
+          <div class="version-desc">Disparo <b>Marketing</b> com carrossel de <b>5 categorias</b> na abertura e acionamento imediato do Assistente de Moda (Shopping Muse) com vitrine oficial e tratamento completo de inputs livres.</div>
+        </button>
+
+        <button type="button" class="version-card" id="btn-versaoA" onclick="selecionarVersao('versaoA')">
+          <div class="version-card-top">
+            <div class="version-badges-group">
+              <span class="version-badge">Versão A</span>
+              <span class="version-cat-tag utility">Template Utility</span>
+            </div>
+            <span class="version-status" id="status-versaoA">Clique para testar</span>
+          </div>
+          <div class="version-title">🎁 Presente de Natal (Fluxo Atual)</div>
+          <div class="version-desc">Disparo <b>Utility</b> com CTA único (<i>"Consultar meu limite"</i>), atendimento aberto e régua de 1h com vitrine por <b>faixas de preço</b> antes do transbordo.</div>
+        </button>
+
+      </div>
+
+      <!-- Seletor de Modo de Interação -->
+      <div class="mode-box">
+        <div class="mode-box-title">
+          <span>2. Caminho de Interação</span>
+        </div>
+        <div class="mode-tabs">
+          <button type="button" class="mode-tab active" id="mode-selecao" onclick="selecionarModo('selecao')">
+            <b>👆 Seleção de Opção</b>
+            <span>Clique nos botões e cards do fluxo</span>
+          </button>
+          <button type="button" class="mode-tab" id="mode-input" onclick="selecionarModo('input')">
+            <b>⌨️ Input Livre</b>
+            <span>Campo do celular já preenchido para envio</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="placeholder-note" id="notaLateral"></div>
+
+      <button type="button" class="reset-btn" onclick="reiniciar()">🔄 Reiniciar Conversa Atual</button>
+    </div>
+  </aside>
+
+  <!-- Simulador Central WhatsApp -->
+  <main class="stage">
+    <div class="phone">
+      <div class="phone-notch"></div>
+      <div class="screen">
+        <!-- Barra de status Android -->
+        <div class="status">
+          <div class="status-left">
+            <span>19:05</span>
+            <span>💬</span>
+          </div>
+          <div class="status-right">
+            <span>VoLTE</span>
+            <span>5G ▮▮▮</span>
+            <span>🔋 84%</span>
+          </div>
+        </div>
+
+        <!-- Cabeçalho WhatsApp -->
+        <header class="wa-head">
+          <div class="wa-head-left">
+            <span class="wa-back">←</span>
+            <div class="av">C&amp;A</div>
+            <div class="who">
+              <b>C&amp;A <span class="verified-badge">✓</span></b>
+              <span id="waSubtitle">Conta comercial oficial</span>
+            </div>
+          </div>
+          <div class="wa-head-actions">
+            <span>⋮</span>
+          </div>
+        </header>
+
+        <!-- Área de Conversa -->
+        <div class="chat" id="chat"></div>
+
+        <!-- Campo de Mensagem Realista do WhatsApp -->
+        <div class="wa-footer-wrap">
+          <div class="wa-composer-row">
+            <div class="wa-input-pill">
+              <span class="wa-emoji-icon">☺</span>
+              <input type="text" id="waNativeInput" placeholder="Mensagem" onkeydown="if(event.key==='Enter') enviarMensagemCelular()">
+            </div>
+            <button type="button" class="wa-send-circle" title="Enviar mensagem" onclick="enviarMensagemCelular()">➤</button>
+          </div>
+        </div>
+
+        <!-- Barra de Navegação Android -->
+        <div class="android-nav">
+          <span>‹</span>
+          <span>○</span>
+          <span>▢</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Painel Direito: Regras de Negócio Executivas -->
+  <aside class="panel">
+    <div class="panel-head">
+      <h2>Regras de Negócio</h2>
+      <p>Mapeamento executivo da variante selecionada:</p>
+    </div>
+    <div class="panel-body" id="regrasPanelBody"></div>
+  </aside>
+
+</div>
+
+<script>
+var versaoAtual = 'versaoB';
+var modoInteracao = 'selecao'; // 'selecao' ou 'input'
+var etapaVersaoA = 'inicial';
+var passoDialogoLivreB = 0;
+var typingTimer = null;
+
+var dadosCliente = {
+  nome: 'Ana',
+  valor: '2.000',
+  validade: '30/12'
+};
+
+var IMG_HEADER = "https://cea.vtexassets.com/assets/vtex.file-manager-graphql/images/e7170530-4bba-4641-82da-925cf970d1f1___772834052706c88bf8827362e08df023.jpg";
+
+// Versão A: Carrossel por Faixas de Preço (Presente de Natal)
+var CARDS_PRESENTES = [
+  {
+    titulo: "Presentes até R$ 39,99",
+    desc: "Lembrancinhas criativas e cheias de carinho para amigo secreto.",
+    img: "https://blipmediastore.blob.core.windows.net/public-medias/Media_3db285e3-fdd1-47e6-8db8-c95144994072",
+    cta: "Ver até R$ 39,99",
+    payload: "Estou buscando opções de presentes por até 39,99"
+  },
+  {
+    titulo: "Presentes até R$ 59,99",
+    desc: "Escolhas certeiras com ótimo custo-benefício para surpreender.",
+    img: "https://blipmediastore.blob.core.windows.net/public-medias/Media_e7c7e819-4918-41c8-acdc-f675b93a24c9",
+    cta: "Ver até R$ 59,99",
+    payload: "Estou buscando opções de presentes por até 59,99"
+  },
+  {
+    titulo: "Presentes até R$ 79,99",
+    desc: "Peças desejadas e acessórios estilosos para acertar em cheio.",
+    img: "https://blipmediastore.blob.core.windows.net/public-medias/Media_ecaed6d4-9cce-43ef-9679-6d9c04cb3181",
+    cta: "Ver até R$ 79,99",
+    payload: "Estou buscando opções de presentes por até 79,99"
+  },
+  {
+    titulo: "Presentes até R$ 99,99",
+    desc: "Presentes completos para encantar quem você ama neste Natal.",
+    img: "https://blipmediastore.blob.core.windows.net/public-medias/Media_449df443-48b4-442d-bf53-f6f69677c616",
+    cta: "Ver até R$ 99,99",
+    payload: "Estou buscando opções de presentes por até 99,99"
+  },
+  {
+    titulo: "Presentes até R$ 119,99",
+    desc: "Destaques especiais e looks marcantes para tornar a data inesquecível.",
+    img: "https://blipmediastore.blob.core.windows.net/public-medias/Media_b6422571-e992-4b3a-bf13-a2f5a4a163b4",
+    cta: "Ver até R$ 119,99",
+    payload: "Estou buscando opções de presentes por até 119,99"
+  }
+];
+
+// Versão B: 5 Categorias no Template Inicial (botões respeitando limite de 20 caracteres do WPP)
+var CARDS_CATEGORIAS_B = [
+  {
+    id: "calcados",
+    titulo: "Calçados e Acessórios",
+    headerVitrine: "Calçados e Acessórios",
+    desc: "Bolsas, sandálias e detalhes que completam qualquer produção.",
+    img: "https://blipmediastore.blob.core.windows.net/public-medias/Media_e69fd73e-11d6-43a3-b80e-fff5d296dff6",
+    ctaLabel: "Calçados/Acessórios",
+    payload: "Quero ver opções de calçados e acessórios"
+  },
+  {
+    id: "conjuntos",
+    titulo: "Conjuntos",
+    headerVitrine: "Conjuntos para Festas",
+    desc: "Praticidade e elegância prontas para celebrar em grande estilo.",
+    img: "https://blipmediastore.blob.core.windows.net/public-medias/Media_68311d0a-954c-4b46-9d89-31836b4d9b55",
+    ctaLabel: "Conjuntos",
+    payload: "Quero ver opções de conjuntos"
+  },
+  {
+    id: "linho",
+    titulo: "Linho",
+    headerVitrine: "Peças em Linho",
+    desc: "Leveza, frescor e sofisticação natural para os encontros de dezembro.",
+    img: "https://blipmediastore.blob.core.windows.net/public-medias/Media_730688b6-9adb-4a96-bd2e-2096cf301b5d",
+    ctaLabel: "Linho",
+    payload: "Quero ver peças em linho"
+  },
+  {
+    id: "praia",
+    titulo: "Moda praia",
+    headerVitrine: "Moda Praia Verão",
+    desc: "Prepare a mala para curtir o verão e a virada com muito estilo.",
+    img: "https://blipmediastore.blob.core.windows.net/public-medias/Media_98964648-8f3d-41ba-961a-ad63e2dd59cb",
+    ctaLabel: "Moda praia",
+    payload: "Quero ver novidades de moda praia"
+  },
+  {
+    id: "outras",
+    titulo: "Outras categorias",
+    headerVitrine: "Destaques da Coleção",
+    desc: "Explore vestidos, blusas, jeans e novidades de toda a coleção.",
+    img: "https://blipmediastore.blob.core.windows.net/public-medias/Media_a4665568-c325-46ef-b889-0a5fc1b6ef21",
+    ctaLabel: "Outras categorias",
+    payload: "Quero explorar outras categorias da coleção"
+  }
+];
+
+// Catálogos simulados seguindo o padrão do Assistente de Moda C&A (Shopping Muse)
+var VITRINE_MUSE = {
+  calcados: {
+    header: "Calçados e Acessórios",
+    itens: [
+      { nome: "colar feminino de strass em camadas prateado", precoDe: "R$ 89,99", precoPor: "R$ 49,99", tamanhos: "Unico", img: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=400&q=80" },
+      { nome: "bracelete feminino texturizado dourado", precoDe: "R$ 79,99", precoPor: "R$ 69,99", tamanhos: "Unico", img: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=400&q=80" },
+      { nome: "sandália feminina tira fina metalizada dourada", precoDe: "R$ 159,99", precoPor: "R$ 139,99", tamanhos: "35, 36, 37, 38", img: "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=400&q=80" }
+    ]
+  },
+  conjuntos: {
+    header: "Conjuntos para Festas",
+    itens: [
+      { nome: "conjunto feminino alfaiataria colete e short", precoDe: "R$ 259,99", precoPor: "R$ 229,99", tamanhos: "P, M, G", img: "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=400&q=80" },
+      { nome: "conjunto feminino cropped e saia midi off-white", precoDe: "R$ 219,99", precoPor: "R$ 199,99", tamanhos: "P, M, G, GG", img: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=400&q=80" },
+      { nome: "conjunto feminino tricô leve acetinado areia", precoDe: "R$ 199,99", precoPor: "R$ 179,99", tamanhos: "P, M", img: "https://images.unsplash.com/photo-1485968579580-b6d095142e6e?auto=format&fit=crop&w=400&q=80" }
+    ]
+  },
+  linho: {
+    header: "Peças em Linho",
+    itens: [
+      { nome: "vestido midi feminino de linho com fenda areia", precoDe: "R$ 199,99", precoPor: "R$ 179,99", tamanhos: "38, 40, 42, 44", img: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=400&q=80" },
+      { nome: "calça pantalona feminina de linho cintura alta", precoDe: "R$ 179,99", precoPor: "R$ 159,99", tamanhos: "36, 38, 40, 42", img: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=400&q=80" },
+      { nome: "bermuda feminina de sarja listrada com cinto marrom", precoDe: "R$ 139,99", precoPor: "R$ 99,99", tamanhos: "46", img: "https://images.unsplash.com/photo-1591195853828-11db59a44f6b?auto=format&fit=crop&w=400&q=80" }
+    ]
+  },
+  praia: {
+    header: "Moda Praia Verão",
+    itens: [
+      { nome: "maiô feminino recortes tropical chic", precoDe: "R$ 149,99", precoPor: "R$ 129,99", tamanhos: "P, M, G", img: "https://images.unsplash.com/photo-1570976447640-ac859083963f?auto=format&fit=crop&w=400&q=80" },
+      { nome: "saída de praia feminina longa fluida off-white", precoDe: "R$ 139,99", precoPor: "R$ 119,99", tamanhos: "Unico", img: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80" },
+      { nome: "chapéu de palha feminino aba larga verão", precoDe: "R$ 89,99", precoPor: "R$ 69,99", tamanhos: "Unico", img: "https://images.unsplash.com/photo-1521369909029-2afed882baee?auto=format&fit=crop&w=400&q=80" }
+    ]
+  },
+  outras: {
+    header: "Destaques da Coleção",
+    itens: [
+      { nome: "vestido longo feminino fluido festas", precoDe: "R$ 229,99", precoPor: "R$ 199,99", tamanhos: "P, M, G", img: "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=400&q=80" },
+      { nome: "blusa feminina cetim alça fina brilho", precoDe: "R$ 99,99", precoPor: "R$ 89,99", tamanhos: "P, M, G, GG", img: "https://images.unsplash.com/photo-1551163943-3f6a855d1153?auto=format&fit=crop&w=400&q=80" },
+      { nome: "calça wide leg feminina jeans clara", precoDe: "R$ 169,99", precoPor: "R$ 149,99", tamanhos: "38, 40, 42", img: "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=400&q=80" }
+    ]
+  },
+  fim_de_ano: {
+    header: "Looks para Fim de Ano",
+    itens: [
+      { nome: "vestido midi feminino branco réveillon", precoDe: "R$ 219,99", precoPor: "R$ 189,99", tamanhos: "P, M, G", img: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=400&q=80" },
+      { nome: "conjunto feminino alfaiataria off-white", precoDe: "R$ 259,99", precoPor: "R$ 229,99", tamanhos: "38, 40, 42", img: "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=400&q=80" },
+      { nome: "sandália feminina metalizada festas", precoDe: "R$ 159,99", precoPor: "R$ 139,99", tamanhos: "35, 36, 37, 38", img: "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=400&q=80" }
+    ]
+  },
+  mais_pecas: {
+    header: "Mais Peças no Mesmo Estilo",
+    itens: [
+      { nome: "vestido evasê feminino linho natural", precoDe: "R$ 189,99", precoPor: "R$ 169,99", tamanhos: "P, M, G", img: "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=400&q=80" },
+      { nome: "macacão pantacourt feminino leve off-white", precoDe: "R$ 199,99", precoPor: "R$ 179,99", tamanhos: "38, 40, 42", img: "https://images.unsplash.com/photo-1581044777550-4cfa60707c03?auto=format&fit=crop&w=400&q=80" },
+      { nome: "saia midi feminina plissada champagne", precoDe: "R$ 169,99", precoPor: "R$ 149,99", tamanhos: "P, M, G, GG", img: "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=400&q=80" }
+    ]
+  }
+};
+
+// Sequência completa de diálogo para o modo "Input Livre" na Versão B
+var ROTEIRO_INPUT_LIVRE_B = [
+  {
+    user: "Estava procurando roupas para o final de ano",
+    tipo: "vitrine",
+    categoriaKey: "fim_de_ano",
+    hora: "19:01"
+  },
+  {
+    user: "Queria ver geladeiras também",
+    tipo: "bot",
+    resposta: '<p>Entendi! No momento, a C&amp;A trabalha com <b>moda feminina, masculina e infantil</b>. Não temos geladeiras ou itens de eletrodomésticos. Posso te ajudar com alguma peça dessas categorias? Você procura algo feminino, masculino ou infantil?</p>',
+    hora: "19:02"
+  },
+  {
+    user: "Ah, como eu faço para consultar meu limite no C&A Pay?",
+    tipo: "bot",
+    resposta: '<p>Para consultar seu limite do C&amp;A Pay, acesse o aplicativo ou site do C&amp;A Pay e faça login com seus dados. Lá você encontra todas as informações sobre seu limite disponível e movimentações. Se precisar de mais detalhes, posso te direcionar para o atendimento especializado 😊</p>',
+    hora: "19:05"
+  },
+  {
+    user: "E para pegar a fatura?",
+    tipo: "bot",
+    resposta: '<p>Para acessar sua fatura do C&amp;A Pay, entre no app ou site do C&amp;A Pay, faça login e vá até a área de faturas. Lá você pode visualizar, baixar ou pagar sua fatura. Se quiser atendimento direto sobre fatura, posso te direcionar para o canal especializado ✨</p>',
+    hora: "19:05"
+  }
+];
+
+/* ================= INDICADOR DE DIGITANDO ================= */
+function simularDigitando(anchor, callback) {
+  if (typingTimer) {
+    clearTimeout(typingTimer);
+    typingTimer = null;
+  }
+  var oldTyping = document.getElementById('waTypingIndicator');
+  if (oldTyping) oldTyping.remove();
+
+  var sub = document.getElementById('waSubtitle');
+  if (sub) {
+    sub.textContent = 'digitando...';
+    sub.classList.add('typing-status');
+  }
+
+  var typingDiv = document.createElement('div');
+  typingDiv.className = 'row in';
+  typingDiv.id = 'waTypingIndicator';
+  typingDiv.innerHTML =
+    '<div class="bub typing-bub">' +
+      '<span class="typing-dot"></span>' +
+      '<span class="typing-dot"></span>' +
+      '<span class="typing-dot"></span>' +
+    '</div>';
+  anchor.appendChild(typingDiv);
+  scrollToBottom();
+
+  typingTimer = setTimeout(function() {
+    var el = document.getElementById('waTypingIndicator');
+    if (el) el.remove();
+    if (sub) {
+      sub.textContent = 'Conta comercial oficial';
+      sub.classList.remove('typing-status');
+    }
+    typingTimer = null;
+    callback();
+    scrollToBottom();
+  }, 850);
+}
+
+function selecionarVersao(versaoKey) {
+  versaoAtual = versaoKey;
+  var chaves = ['versaoB', 'versaoA'];
+  for (var i = 0; i < chaves.length; i++) {
+    var k = chaves[i];
+    var btn = document.getElementById('btn-' + k);
+    var st = document.getElementById('status-' + k);
+    if (btn) {
+      if (k === versaoKey) {
+        btn.classList.add('active');
+        if (st) st.textContent = '● Em visualização';
+      } else {
+        btn.classList.remove('active');
+        if (st) st.textContent = 'Clique para testar';
+      }
+    }
+  }
+  reiniciar();
+}
+
+function selecionarModo(modo) {
+  modoInteracao = modo;
+  document.getElementById('mode-selecao').classList.toggle('active', modo === 'selecao');
+  document.getElementById('mode-input').classList.toggle('active', modo === 'input');
+  reiniciar();
+}
+
+function atualizarCampoCelular(textoSugerido) {
+  var campo = document.getElementById('waNativeInput');
+  if (!campo) return;
+  campo.value = textoSugerido || '';
+}
+
+function renderizarRegras() {
+  var painel = document.getElementById('regrasPanelBody');
+  var nota = document.getElementById('notaLateral');
+  if (!painel) return;
+
+  if (versaoAtual === 'versaoA') {
+    if (nota) {
+      nota.innerHTML = modoInteracao === 'selecao'
+        ? '<b>👆 Modo Seleção de Opção (Versão A):</b> Clique em <i>"Consultar meu limite"</i> e depois simule a inatividade de 1h para testar o carrossel por faixas de preço.'
+        : '<b>⌨️ Modo Input Livre (Versão A):</b> O campo de mensagem do celular já vem preenchido com uma resposta livre pronta para envio.';
+    }
+
+    painel.innerHTML =
+      '<div class="exec-item">' +
+        '<span class="exec-tag utility">Versão A · Template Utility</span>' +
+        '<h3>1. Disparo Ativo (Categoria Utility)</h3>' +
+        '<p>Notificação transacional na categoria <b>Utility</b> da Meta, informando limite de <b>R$ 2.000</b> válido até <b>30/12</b>, com botão único <i>"Consultar meu limite"</i> e banner provisório da campanha (sem apelo promocional no texto inicial).</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag">Ativação Consultiva</span>' +
+        '<h3>2. Confirmação &amp; Gancho de Natal</h3>' +
+        '<p>Ao clicar no botão, a cliente recebe a confirmação do limite e prazo até <b>30/12</b>, sendo convidada a responder livremente o que procura para presentear no Natal.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag">Régua 1 Hora</span>' +
+        '<h3>3. Recuperação por Faixas de Preço</h3>' +
+        '<p>Caso não haja resposta em 60 minutos, dispara o carrossel com 5 faixas de preço (até R$ 39,99 a R$ 119,99) para facilitar a decisão.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag muse">Personal Shopper</span>' +
+        '<h3>4. Transbordo &amp; Encerramento</h3>' +
+        '<p>Ao responder por texto ou clicar em uma faixa de preço (<code>"Estou buscando opções de presentes por até {{valor}}"</code>), transfere para a Personal Shopper. Sem resposta por 2h, encerra.</p>' +
+      '</div>';
+  } else {
+    if (nota) {
+      nota.innerHTML = modoInteracao === 'selecao'
+        ? '<b>👆 Modo Seleção de Opção (Versão B):</b> Navegue clicando nas categorias do carrossel inicial e nos botões da vitrine do Assistente de Moda.'
+        : '<b>⌨️ Modo Input Livre (Versão B):</b> Clique no botão verde <b>➤</b> do celular para avançar no diálogo completo (busca de look e perguntas fora de contexto).';
+    }
+
+    painel.innerHTML =
+      '<div class="exec-item">' +
+        '<span class="exec-tag muse">Versão B · Template Marketing</span>' +
+        '<h3>1. Disparo Marketing com Carrossel de Categorias</h3>' +
+        '<p>Diferente da Versão A (<i>Utility</i>), a Versão B utiliza um <b>template de Marketing</b> com apelo promocional direto e carrossel interativo de <b>5 categorias</b> (<i>Calçados/Acessórios, Conjuntos, Linho, Moda praia e Outras categorias</i>) já na primeira mensagem — evitando ruptura de estoque de produtos específicos e respeitando o limite de 20 caracteres nos botões.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag highlight">Assistente de Moda (Shopping Muse)</span>' +
+        '<h3>2. Vitrine no Padrão do Bot</h3>' +
+        '<p>Ao selecionar uma categoria, o bot segue o comportamento e componentes padrão do Assistente de Moda C&amp;A já em produção, exibindo a mensagem de carregamento, os cards de produtos com preço e tamanhos, os botões de ação (<i>Adicionar à sacola</i> e <i>Detalhes do produto</i>) e o card final para sugerir mais peças ou outro estilo.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag">Tratamento de NLU / Inputs Livres</span>' +
+        '<h3>3. Inputs com e sem Contexto Tratados</h3>' +
+        '<p>O bot está preparado para lidar tanto com <b>inputs livres dentro do contexto de moda</b> (ex.: <i>"Estava procurando roupas para o final de ano"</i>, acionando a vitrine correspondente) quanto com <b>mensagens fora de contexto</b> (ex.: dúvidas sobre geladeiras, consulta de limite no C&amp;A Pay ou 2ª via de fatura), respondendo adequadamente e direcionando a cliente sem quebra de jornada.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag">Agilidade de Execução</span>' +
+        '<h3>4. Viabilidade para Dezembro</h3>' +
+        '<p>Elimina a dependência de criação de novos endpoints/seletores pelo e-commerce e evita frustração por falta de estoque, aproveitando a experiência já validada do Assistente de Moda.</p>' +
+      '</div>';
+  }
+}
+
+function reiniciar() {
+  if (typingTimer) {
+    clearTimeout(typingTimer);
+    typingTimer = null;
+  }
+  var sub = document.getElementById('waSubtitle');
+  if (sub) {
+    sub.textContent = 'Conta comercial oficial';
+    sub.classList.remove('typing-status');
+  }
+
+  renderizarRegras();
+  var chat = document.getElementById('chat');
+  if (!chat) return;
+
+  etapaVersaoA = 'inicial';
+  passoDialogoLivreB = 0;
+
+  if (versaoAtual === 'versaoA') {
+    chat.innerHTML =
+      '<div class="day">Hoje</div>' +
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<img src="' + IMG_HEADER + '" class="msg-img" alt="Header Campanha Dezembro">' +
+          '<p>Olá, <b>' + dadosCliente.nome + '</b>, tudo bem?</p>' +
+          '<p>Este é um lembrete que seu limite disponível foi atualizado temporariamente para R$ <b>' + dadosCliente.valor + '</b>, com validade até <b>' + dadosCliente.validade + '</b>.</p>' +
+          '<p>Acesse o app C&amp;A para mais informações.</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="stacked-menu" id="menuInicialA">' +
+        '<button type="button" onclick="consultarLimiteA()">Consultar meu limite</button>' +
+      '</div>' +
+      '<div id="flowAnchor"></div>';
+
+    if (modoInteracao === 'input') {
+      consultarLimiteA(true);
+      atualizarCampoCelular('Estou buscando presentes para minha família até 100 reais');
+    } else {
+      atualizarCampoCelular('');
+    }
+  } else {
+    var cardsHtml = '';
+    for (var i = 0; i < CARDS_CATEGORIAS_B.length; i++) {
+      var c = CARDS_CATEGORIAS_B[i];
+      cardsHtml +=
+        '<div class="carousel-card">' +
+          '<img src="' + c.img + '" alt="' + c.titulo + '">' +
+          '<div class="carousel-card-body">' +
+            '<div>' +
+              '<div class="carousel-card-title">' + c.titulo + '</div>' +
+              '<div class="carousel-card-desc">' + c.desc + '</div>' +
+            '</div>' +
+            '<button type="button" onclick="selecionarCategoriaB(' + i + ')">' + c.ctaLabel + '</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    chat.innerHTML =
+      '<div class="day">Hoje</div>' +
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>Olá, <b>' + dadosCliente.nome + '</b>, tudo bem?</p>' +
+          '<p>Seu limite disponível no C&amp;A Pay foi atualizado temporariamente para R$ <b>' + dadosCliente.valor + '</b>, com validade até <b>' + dadosCliente.validade + '</b>.</p>' +
+          '<p>Que tal aproveitar esta oportunidade para presentear ou escolher os melhores looks para celebrar com estilo? 🎁✨</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="carousel-container" id="carrosselInicialB">' +
+        cardsHtml +
+      '</div>' +
+      '<div id="flowAnchor"></div>';
+
+    if (modoInteracao === 'input') {
+      atualizarCampoCelular(ROTEIRO_INPUT_LIVRE_B[0].user);
+    } else {
+      atualizarCampoCelular('');
+    }
+  }
+}
+
+/* ================= ENVIO PELO CAMPO REAL DO CELULAR ================= */
+function enviarMensagemCelular() {
+  var campo = document.getElementById('waNativeInput');
+  if (!campo) return;
+  var texto = campo.value.trim();
+
+  if (versaoAtual === 'versaoA') {
+    if (etapaVersaoA === 'inicial') {
+      consultarLimiteA(false);
+      atualizarCampoCelular('Estou buscando presentes para minha família até 100 reais');
+      return;
+    }
+    var msgA = texto || 'Estou buscando presentes para minha família até 100 reais';
+    campo.value = '';
+    enviarInputLivreA(msgA);
+  } else {
+    // Versão B
+    if (modoInteracao === 'input' && passoDialogoLivreB < ROTEIRO_INPUT_LIVRE_B.length) {
+      var passo = ROTEIRO_INPUT_LIVRE_B[passoDialogoLivreB];
+      var msgUsuario = texto || passo.user;
+      passoDialogoLivreB++;
+
+      if (passo.tipo === 'vitrine') {
+        exibirVitrineMuseB(msgUsuario, msgUsuario, passo.categoriaKey, passo.hora);
+      } else {
+        exibirRespostaBotB(msgUsuario, passo.resposta, passo.hora);
+      }
+
+      if (passoDialogoLivreB < ROTEIRO_INPUT_LIVRE_B.length) {
+        atualizarCampoCelular(ROTEIRO_INPUT_LIVRE_B[passoDialogoLivreB].user);
+      } else {
+        atualizarCampoCelular('');
+      }
+      return;
+    }
+
+    if (!texto) return;
+    campo.value = '';
+    processarInputLivreAvulsoB(texto);
+  }
+}
+
+/* ================= FLUXO VERSÃO A ================= */
+function consultarLimiteA(imediato) {
+  var menu = document.getElementById('menuInicialA');
+  if (menu) menu.style.display = 'none';
+  etapaVersaoA = 'ativado';
+
+  var anchor = document.getElementById('flowAnchor');
+  if (!anchor) return;
+
+  var htmlAcoes = modoInteracao === 'selecao'
+    ? '<div class="chat-action-menu" id="acoesAposOfertaA">' +
+        '<button type="button" class="btn-chat-action alt" onclick="acionarInatividade1hA()">' +
+          '⏳ Simular inatividade de 1h (sem resposta)' +
+        '</button>' +
+      '</div>'
+    : '';
+
+  anchor.innerHTML +=
+    '<div class="row out">' +
+      '<div class="bub">Consultar meu limite<span class="meta">19:01 <span class="ticks">✓✓</span></span></div>' +
+    '</div>';
+
+  var renderResposta = function() {
+    anchor.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>' + dadosCliente.nome + ', seu limite extra de <b>R$ ' + dadosCliente.valor + '</b> no C&amp;A Pay já está liberado até <b>' + dadosCliente.validade + '</b>.</p>' +
+          '<p>Que tal aproveitar esta oportunidade para escolher <b>presentes de Natal</b> e encontrar tudo para celebrar essa época especial? 🎄🎁</p>' +
+          '<p>Me conta o que está procurando que vou te mostrar as melhores opções!</p>' +
+          '<span class="meta">19:01</span>' +
+        '</div>' +
+      '</div>' +
+      htmlAcoes +
+      '<div id="anchorAposOfertaA"></div>';
+  };
+
+  if (imediato) {
+    renderResposta();
+  } else {
+    simularDigitando(anchor, renderResposta);
+  }
+}
+
+function enviarInputLivreA(textoCustom) {
+  var texto = textoCustom || 'Estou buscando opções de presentes por até 99,99';
+
+  var acoes = document.getElementById('acoesAposOfertaA');
+  if (acoes) acoes.style.display = 'none';
+  var acoesCarrossel = document.getElementById('acoesCarrosselA');
+  if (acoesCarrossel) acoesCarrossel.style.display = 'none';
+
+  var anchor = document.getElementById('anchorCarrosselA') || document.getElementById('anchorAposOfertaA');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">' + texto + '<span class="meta">19:02 <span class="ticks">✓✓</span></span></div></div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="muse-transition">' +
+        '<div class="trans-header">✨ Conectando com a Personal Shopper...</div>' +
+        '<div class="trans-payload">Payload enviado: "' + texto + '"</div>' +
+      '</div>';
+  });
+}
+
+function acionarInatividade1hA() {
+  var acoes = document.getElementById('acoesAposOfertaA');
+  if (acoes) acoes.style.display = 'none';
+  etapaVersaoA = 'carrossel';
+
+  var cardsHtml = '';
+  for (var i = 0; i < CARDS_PRESENTES.length; i++) {
+    var card = CARDS_PRESENTES[i];
+    cardsHtml +=
+      '<div class="carousel-card">' +
+        '<img src="' + card.img + '" alt="' + card.titulo + '">' +
+        '<div class="carousel-card-body">' +
+          '<div>' +
+            '<div class="carousel-card-title">' + card.titulo + '</div>' +
+            '<div class="carousel-card-desc">' + card.desc + '</div>' +
+          '</div>' +
+          '<button type="button" onclick="selecionarCardPresenteA(' + i + ')">' + card.cta + '</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  var anchor = document.getElementById('anchorAposOfertaA');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="day" style="background:#FFF3CD; color:#856404; margin-top:8px;">Após 1h sem resposta da cliente</div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>Aproveite seu limite temporário para garantir os presentes de Natal! 🎁👀</p>' +
+          '<p>Para ajudar você a encontrar os melhores achadinhos, preparei sugestões por <b>faixa de preço</b>:</p>' +
+          '<span class="meta">20:01</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="carousel-container">' + cardsHtml + '</div>' +
+      '<div class="chat-action-menu" id="acoesCarrosselA">' +
+        '<button type="button" class="btn-chat-action alt" onclick="simularAbandonoA()">' +
+          '⏳ Simular sem resposta por mais 2h (Finalizar)' +
+        '</button>' +
+      '</div>' +
+      '<div id="anchorCarrosselA"></div>';
+  });
+}
+
+function selecionarCardPresenteA(index) {
+  var acoes = document.getElementById('acoesCarrosselA');
+  if (acoes) acoes.style.display = 'none';
+
+  var card = CARDS_PRESENTES[index];
+  var anchor = document.getElementById('anchorCarrosselA');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">' + card.cta + '<span class="meta">20:03 <span class="ticks">✓✓</span></span></div></div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="muse-transition">' +
+        '<div class="trans-header">✨ Conectando com a Personal Shopper...</div>' +
+        '<div class="trans-payload">Payload enviado: "' + card.payload + '"</div>' +
+      '</div>';
+  });
+}
+
+function simularAbandonoA() {
+  var acoes = document.getElementById('acoesCarrosselA');
+  if (acoes) acoes.style.display = 'none';
+
+  var anchor = document.getElementById('anchorCarrosselA');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="day" style="background:#F8D7DA; color:#721C24; margin-top:8px;">Sem resposta após 2h · Conversa encerrada</div>';
+  scrollToBottom();
+}
+
+/* ================= FLUXO VERSÃO B ================= */
+function selecionarCategoriaB(index) {
+  var cat = CARDS_CATEGORIAS_B[index];
+  exibirVitrineMuseB(cat.ctaLabel, cat.payload, cat.id, '19:01');
+}
+
+function processarInputLivreAvulsoB(texto) {
+  var textoLower = texto.toLowerCase();
+  if (textoLower.indexOf('geladeira') !== -1 || textoLower.indexOf('eletro') !== -1) {
+    exibirRespostaBotB(
+      texto,
+      '<p>Entendi! No momento, a C&amp;A trabalha com <b>moda feminina, masculina e infantil</b>. Não temos geladeiras ou itens de eletrodomésticos. Posso te ajudar com alguma peça dessas categorias? Você procura algo feminino, masculino ou infantil?</p>',
+      '19:05'
+    );
+    return;
+  }
+  if (textoLower.indexOf('limite') !== -1) {
+    exibirRespostaBotB(
+      texto,
+      '<p>Para consultar seu limite do C&amp;A Pay, acesse o aplicativo ou site do C&amp;A Pay e faça login com seus dados. Lá você encontra todas as informações sobre seu limite disponível e movimentações. Se precisar de mais detalhes, posso te direcionar para o atendimento especializado 😊</p>',
+      '19:05'
+    );
+    return;
+  }
+  if (textoLower.indexOf('fatura') !== -1 || textoLower.indexOf('boleto') !== -1) {
+    exibirRespostaBotB(
+      texto,
+      '<p>Para acessar sua fatura do C&amp;A Pay, entre no app ou site do C&amp;A Pay, faça login e vá até a área de faturas. Lá você pode visualizar, baixar ou pagar sua fatura. Se quiser atendimento direto sobre fatura, posso te direcionar para o canal especializado ✨</p>',
+      '19:05'
+    );
+    return;
+  }
+
+  var chaveVitrine = 'fim_de_ano';
+  if (textoLower.indexOf('linho') !== -1) chaveVitrine = 'linho';
+  else if (textoLower.indexOf('praia') !== -1) chaveVitrine = 'praia';
+  else if (textoLower.indexOf('conjunto') !== -1) chaveVitrine = 'conjuntos';
+  else if (textoLower.indexOf('calcado') !== -1 || textoLower.indexOf('calçado') !== -1) chaveVitrine = 'calcados';
+
+  exibirVitrineMuseB(texto, texto, chaveVitrine, '19:05');
+}
+
+function exibirRespostaBotB(msgUsuario, htmlResposta, hora) {
+  var anchor = document.getElementById('anchorVitrineB') || document.getElementById('flowAnchor');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">' + msgUsuario + '<span class="meta">' + hora + ' <span class="ticks">✓✓</span></span></div></div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          htmlResposta +
+          '<span class="meta">' + hora + '</span>' +
+        '</div>' +
+      '</div>';
+  });
+}
+
+function exibirVitrineMuseB(mensagemUsuario, payloadEnviado, categoriaKey, hora) {
+  var anchor = document.getElementById('anchorVitrineB') || document.getElementById('flowAnchor');
+  if (!anchor) return;
+  var h = hora || '19:01';
+
+  var catalogo = VITRINE_MUSE[categoriaKey] || VITRINE_MUSE.fim_de_ano;
+  var produtos = catalogo.itens;
+  var produtosHtml = '';
+
+  for (var i = 0; i < produtos.length; i++) {
+    var p = produtos[i];
+    var nomeEscapado = p.nome.replace(/'/g, "\\'");
+    produtosHtml +=
+      '<div class="muse-product-card">' +
+        '<img src="' + p.img + '" alt="' + p.nome + '">' +
+        '<div class="muse-product-body">' +
+          '<div>' +
+            '<div class="muse-copy-line">Que tal? ✨ <b>' + p.nome + '</b></div>' +
+            '<div class="muse-price-line"><del>' + p.precoDe + '</del> <b>' + p.precoPor + '</b></div>' +
+            '<div class="muse-size-line">Tamanhos disponíveis: ' + p.tamanhos + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="muse-card-buttons">' +
+          '<button type="button" class="muse-card-btn" onclick="adicionarSacolaB(\'' + nomeEscapado + '\')">↩ Adicionar à sacola</button>' +
+          '<a href="https://www.cea.com.br" target="_blank" rel="noopener" class="muse-card-btn" onclick="event.preventDefault(); verDetalhesProdutoB(\'' + nomeEscapado + '\')">↩ Detalhes do produto</a>' +
+        '</div>' +
+      '</div>';
+  }
+
+  // Card final padrão do carrossel ("Quer mais sugestões?")
+  produtosHtml +=
+    '<div class="muse-more-card">' +
+      '<div class="muse-more-banner">✨</div>' +
+      '<div class="muse-more-body">' +
+        '<div class="muse-more-title">Quer mais sugestões?</div>' +
+        '<div class="muse-more-desc">Posso te mostrar mais peças no mesmo estilo ou procurar outro!</div>' +
+      '</div>' +
+      '<div class="muse-card-buttons">' +
+        '<button type="button" class="muse-card-btn" onclick="sugerirMaisPecasB()">↩ Sugerir mais peças</button>' +
+        '<button type="button" class="muse-card-btn" onclick="sugerirOutroEstiloB()">↩ Sugerir outro estilo</button>' +
+      '</div>' +
+    '</div>';
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">' + mensagemUsuario + '<span class="meta">' + h + ' <span class="ticks">✓✓</span></span></div></div>' +
+    '<div class="muse-transition">' +
+      '<div class="trans-header">✨ C&amp;A - Assistente de moda (Shopping Muse)</div>' +
+      '<div class="trans-payload">Payload enviado: "' + payloadEnviado + '"</div>' +
+    '</div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>Só um segundinho...</p>' +
+          '<p>Estou localizando as opções disponíveis.</p>' +
+          '<span class="meta">' + h + '</span>' +
+        '</div>' +
+      '</div>';
+
+    setTimeout(function() {
+      simularDigitando(anchor, function() {
+        anchor.innerHTML +=
+          '<div class="muse-vitrine-header">' +
+            '<span>' + catalogo.header + '</span>' +
+            '<span class="meta">' + h + '</span>' +
+          '</div>' +
+          '<div class="carousel-container">' + produtosHtml + '</div>' +
+          '<div id="anchorVitrineB"></div>';
+      });
+    }, 350);
+  });
+}
+
+function adicionarSacolaB(nomeProduto) {
+  var anchor = document.getElementById('anchorVitrineB') || document.getElementById('flowAnchor');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">Adicionar à sacola<span class="meta">19:03 <span class="ticks">✓✓</span></span></div></div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>Adicionei <b>' + nomeProduto + '</b> à sua sacola! 🛍️✨</p>' +
+          '<p>Você pode continuar explorando mais peças ou finalizar sua compra direto no site C&amp;A usando seu limite de <b>R$ ' + dadosCliente.valor + '</b>.</p>' +
+          '<span class="meta">19:03</span>' +
+        '</div>' +
+      '</div>';
+  });
+}
+
+function verDetalhesProdutoB(nomeProduto) {
+  var anchor = document.getElementById('anchorVitrineB') || document.getElementById('flowAnchor');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">Detalhes do produto<span class="meta">19:03 <span class="ticks">✓✓</span></span></div></div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="muse-transition" style="background:#ECFDF5; border-left-color:#059669; color:#065F46;">' +
+        '<div class="trans-header">🔗 Redirecionamento para PDP C&amp;A</div>' +
+        '<div class="trans-payload" style="background:#D1FAE5; color:#064E3B;">Produto aberto: "' + nomeProduto + '"</div>' +
+      '</div>';
+  });
+}
+
+function sugerirMaisPecasB() {
+  exibirVitrineMuseB('Sugerir mais peças', 'Sugerir mais peças no mesmo estilo', 'mais_pecas', '19:04');
+}
+
+function sugerirOutroEstiloB() {
+  var anchor = document.getElementById('anchorVitrineB') || document.getElementById('flowAnchor');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">Sugerir outro estilo<span class="meta">19:04 <span class="ticks">✓✓</span></span></div></div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>Claro! Me conta qual outro estilo, peça ou ocasião você quer explorar agora que eu busco novas opções para você! ✨</p>' +
+          '<span class="meta">19:04</span>' +
+        '</div>' +
+      '</div>';
+  });
+}
+
+function scrollToBottom() {
+  setTimeout(function() {
+    var chat = document.getElementById('chat');
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  }, 60);
+}
+
+reiniciar();
+</script>
+
+</body>
+</html>
