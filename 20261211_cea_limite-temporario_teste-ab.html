@@ -1,4 +1,203 @@
-display: flex; align-items: center; gap: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.12); min-height: 40px; }
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C&amp;A Pay | Simulador Teste A/B/C — Limite Temporário Dezembro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #EDEDEB;
+  --panel: #FFFFFF;
+  --ink: #0A0A0A;
+  --on-ink: #FFFFFF;
+  --muted: #666666;
+  --line: #D8D8D6;
+  --soft: #F6F6F5;
+  --wa-dark: #075E54;
+  --wa-teal: #008069;
+  --wa-bg: #EFEAE2;
+  --wa-out: #D9FDD3;
+  --cea-blue: #002B49;
+  --muse-purple: #6D28D9;
+  --ui-font: "Instrument Sans", system-ui, sans-serif;
+  --wa-font: "Instrument Sans", Roboto, Helvetica, Arial, sans-serif;
+  --mono-font: "JetBrains Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--ui-font); font-size: 13.5px; line-height: 1.45; display: flex; flex-direction: column; min-height: 100vh; }
+button { cursor: pointer; font-family: inherit; }
+
+/* Topbar */
+.topbar { background: #0A0A0A; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; min-height: 58px; border-bottom: 1px solid #222; flex-wrap: wrap; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand b { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+.brand span { font-size: 13px; color: #A8A8A8; border-left: 1px solid #333; padding-left: 12px; margin-left: 4px; }
+.campaign-badge { background: #1E1E1E; border: 1px solid #383838; color: #E8E8E8; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; display: flex; align-items: center; gap: 6px; }
+.campaign-badge i { width: 7px; height: 7px; border-radius: 50%; background: #25D366; display: inline-block; }
+
+/* Grid Principal */
+.bench { flex: 1; display: grid; grid-template-columns: 395px minmax(390px, 1fr) 375px; gap: 16px; padding: 16px; min-height: 0; }
+@media (max-width: 1180px) {
+  .bench { grid-template-columns: 1fr; }
+}
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+.panel-head { padding: 14px 16px; border-bottom: 1px solid var(--line); background: #FAF9F8; }
+.panel-head h2 { margin: 0; font-size: 14px; font-weight: 700; color: #111; }
+.panel-head p { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; }
+.panel-body { overflow-y: auto; padding: 14px 16px; flex: 1; }
+
+/* Navegação de Versões A/B/C */
+.section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 0 0 8px; display: block; }
+.version-nav { display: flex; flex-direction: column; gap: 9px; }
+.version-card { width: 100%; text-align: left; background: var(--soft); border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 13px; transition: all 0.15s ease; display: flex; flex-direction: column; gap: 5px; }
+.version-card:hover { background: #EFEFED; border-color: #B8B8B4; }
+.version-card.active { background: #0A0A0A; border-color: #0A0A0A; color: #FFFFFF; box-shadow: 0 4px 12px rgba(0,0,0,0.14); }
+.version-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; }
+.version-badges-group { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.version-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; padding: 2px 7px; border-radius: 4px; background: #E2E2DF; color: #222; white-space: nowrap; }
+.version-card.active .version-badge { background: #25D366; color: #052E16; }
+.version-cat-tag { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; padding: 2px 6px; border-radius: 4px; background: #EDE9FE; color: #5B21B6; white-space: nowrap; }
+.version-cat-tag.utility { background: #E0F2FE; color: #0369A1; }
+.version-cat-tag.dynamic { background: #FEF3C7; color: #92400E; }
+.version-status { font-size: 10.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.version-card.active .version-status { color: #A3E635; }
+.version-title { font-size: 13px; font-weight: 700; color: #111; }
+.version-card.active .version-title { color: #FFFFFF; }
+.version-desc { font-size: 11.2px; line-height: 1.38; color: #555; }
+.version-card.active .version-desc { color: #D4D4D4; }
+
+/* Seletor de Modo de Interação (apenas Versões A e B) */
+.mode-box { margin-top: 12px; padding: 11px 12px; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 10px; }
+.mode-box-title { font-size: 11.5px; font-weight: 700; color: #0F172A; margin-bottom: 7px; display: flex; align-items: center; justify-content: space-between; }
+.mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mode-tab { background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 8px; padding: 8px 8px; text-align: left; transition: 0.15s; display: flex; flex-direction: column; gap: 2px; }
+.mode-tab:hover { border-color: #64748B; background: #F1F5F9; }
+.mode-tab.active { background: #002B49; border-color: #002B49; color: #FFFFFF; }
+.mode-tab b { font-size: 11.5px; display: block; }
+.mode-tab span { font-size: 10px; opacity: 0.85; line-height: 1.25; display: block; }
+
+.placeholder-note { margin-top: 12px; padding: 10px 12px; background: #FFF9E6; border: 1px dashed #D4A106; border-radius: 8px; font-size: 11px; line-height: 1.45; color: #735100; }
+.placeholder-note b { display: block; margin-bottom: 3px; color: #5B4000; }
+
+.reset-btn { width: 100%; background: #FFF; color: var(--ink); border: 1px solid var(--line); padding: 10px; border-radius: 8px; font-weight: 600; font-size: 12.5px; margin-top: 12px; transition: 0.15s; }
+.reset-btn:hover { background: #EFEFEF; }
+
+/* Simulador WhatsApp Central — Interface Realista Android/WhatsApp */
+.stage { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.phone { width: 382px; height: 780px; background: #14171A; border-radius: 40px; padding: 10px; box-shadow: 0 24px 48px rgba(0,0,0,0.38), inset 0 0 0 2px #2B3036; position: relative; }
+.phone-notch { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; background: #0A0C0E; border-radius: 50%; z-index: 20; box-shadow: inset 0 0 2px rgba(255,255,255,0.2); }
+.screen { background: var(--wa-bg); border-radius: 30px; height: 100%; overflow: hidden; display: flex; flex-direction: column; font-family: var(--wa-font); position: relative; }
+
+/* Barra de Status Realista */
+.status { height: 26px; background: var(--wa-dark); color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 2px 16px 0; font-size: 11px; font-weight: 600; }
+.status-left { display: flex; align-items: center; gap: 5px; }
+.status-right { display: flex; align-items: center; gap: 5px; font-size: 10px; }
+
+/* Cabeçalho WhatsApp Realista */
+.wa-head { background: var(--wa-dark); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.18); z-index: 5; }
+.wa-head-left { display: flex; align-items: center; gap: 8px; }
+.wa-back { font-size: 16px; color: #fff; opacity: 0.95; padding-right: 2px; }
+.wa-head .av { width: 34px; height: 34px; border-radius: 50%; background: #0A0A0A; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 11px; border: 1px solid rgba(255,255,255,0.25); }
+.wa-head .who b { display: flex; align-items: center; gap: 4px; font-size: 13.5px; line-height: 1.2; }
+.verified-badge { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; border-radius: 50%; background: #25D366; color: #075E54; font-size: 9px; font-weight: 900; }
+.wa-head .who span { font-size: 10.5px; opacity: 0.85; display: block; transition: 0.15s; }
+.wa-head .who span.typing-status { color: #A3E635; font-weight: 600; opacity: 1; }
+.wa-head-actions { display: flex; align-items: center; gap: 12px; font-size: 15px; opacity: 0.9; padding-right: 4px; }
+
+/* Área de Mensagens */
+.chat { flex: 1; overflow-y: auto; padding: 10px 10px 12px; background-image: radial-gradient(rgba(7,94,84,0.06) 1px, transparent 1.2px); background-size: 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+.day { margin: 4px auto 2px; background: #FFFFFF; color: #54656F; font-size: 10.5px; padding: 3px 9px; border-radius: 7px; width: max-content; box-shadow: 0 1px 0.5px rgba(0,0,0,0.12); text-align: center; font-weight: 600; }
+.row { display: flex; margin: 1px 0; width: 100%; }
+.row.in { justify-content: flex-start; }
+.row.out { justify-content: flex-end; }
+
+.bub { max-width: 88%; padding: 7px 9px; border-radius: 8px; font-size: 12.8px; line-height: 1.36; color: #111B21; background: #fff; box-shadow: 0 1px 0.5px rgba(0,0,0,0.13); position: relative; word-wrap: break-word; }
+.row.in .bub { border-top-left-radius: 2px; }
+.row.out .bub { background: var(--wa-out); border-top-right-radius: 2px; }
+.bub p { margin: 0 0 6px 0; }
+.bub p:last-child { margin-bottom: 0; }
+.bub img.msg-img { width: 100%; height: 148px; border-radius: 6px; margin-bottom: 6px; display: block; object-fit: cover; background: #e8e8e8; }
+.meta { float: right; margin: 3px 0 -2px 8px; font-size: 10px; color: #667781; }
+.meta .ticks { color: #53BDEB; font-weight: 700; margin-left: 2px; }
+
+/* Destaque de variável dinâmica (texto) */
+.dyn-var { background: #FFF1A8; box-shadow: 0 0 0 1px #E6C94A; border-radius: 3px; padding: 0 3px; font-weight: 600; color: #111; }
+
+/* Bolha de Digitando */
+.typing-bub { padding: 10px 14px; display: inline-flex; align-items: center; gap: 4px; width: max-content; }
+.typing-dot { width: 6px; height: 6px; border-radius: 50%; background: #8696A0; animation: waTyping 1.2s infinite ease-in-out; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes waTyping {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Botões Nativos do Chat */
+.stacked-menu { display: flex; flex-direction: column; gap: 4px; margin-top: 3px; width: 88%; }
+.stacked-menu button { border: 0; background: #fff; color: var(--wa-teal); font-weight: 600; font-size: 12.5px; padding: 9px; border-radius: 8px; text-align: center; width: 100%; box-shadow: 0 1px 0.5px rgba(0,0,0,0.13); cursor: pointer; transition: 0.15s; }
+.stacked-menu button:hover { background: #F8F9FA; }
+
+/* Botão de Ação Auxiliar (Inatividade) */
+.chat-action-menu { display: flex; flex-direction: column; gap: 5px; margin: 4px 0; width: 100%; }
+.btn-chat-action.alt { background: #FFF8E6; border: 1px solid #E2B93B; border-radius: 8px; padding: 8px 10px; font-size: 11.5px; font-weight: 600; color: #735100; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.06); transition: 0.15s; }
+.btn-chat-action.alt:hover { background: #FFEFA8; }
+
+/* Carrossel Horizontal WhatsApp (Categorias / Faixas) */
+.carousel-container { width: 100%; overflow-x: auto; padding: 4px 2px 8px; display: flex; gap: 8px; scrollbar-width: thin; }
+.carousel-card { flex: 0 0 212px; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.16); display: flex; flex-direction: column; position: relative; }
+.carousel-card.is-dynamic { box-shadow: 0 0 0 1.5px #E6C94A, 0 2px 6px rgba(0,0,0,0.14); }
+.carousel-card-img-wrap { position: relative; width: 100%; height: 112px; background: #E9ECEF; }
+.carousel-card-img-wrap img { width: 100%; height: 112px; object-fit: cover; display: block; }
+.card-badge-tag { position: absolute; top: 6px; left: 6px; background: rgba(10,10,10,0.8); color: #fff; font-size: 9.5px; font-weight: 600; padding: 2px 6px; border-radius: 4px; backdrop-filter: blur(2px); }
+.card-badge-tag.fixed { background: rgba(7,94,84,0.9); }
+.card-img-var-tag { position: absolute; bottom: 6px; right: 6px; background: #FFF1A8; color: #111; border: 1px solid #E6C94A; font-family: var(--mono-font); font-size: 9.5px; font-weight: 600; padding: 1px 6px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+.card-img-var-tag.fixed-img { background: rgba(255,255,255,0.9); color: #3B4A54; border: 1px solid #D1D7DB; font-family: var(--ui-font); }
+.carousel-card-body { padding: 8px 10px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.carousel-card-title { font-weight: 700; font-size: 12px; color: #111; margin-bottom: 3px; }
+.carousel-card-desc { font-size: 11.5px; color: #3B4A54; line-height: 1.35; margin-bottom: 8px; }
+.carousel-card button { background: #F0F4F4; border: none; color: var(--wa-teal); font-weight: 600; font-size: 11.5px; padding: 7px 6px; border-radius: 6px; width: 100%; cursor: pointer; text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.carousel-card button:hover { background: #E1ECEC; }
+
+/* Vitrine Assistente de Moda (Shopping Muse) - Padrão Oficial WhatsApp */
+.muse-vitrine-header { background: #fff; border-radius: 8px 8px 0 0; padding: 6px 10px; font-size: 12.5px; font-weight: 700; color: #111B21; display: flex; justify-content: space-between; align-items: center; max-width: 88%; box-shadow: 0 1px 0.5px rgba(0,0,0,0.1); margin-bottom: -4px; }
+.muse-vitrine-header .meta { float: none; margin: 0 0 0 8px; }
+
+.muse-product-card { flex: 0 0 215px; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.18); display: flex; flex-direction: column; border: 1px solid #E5E7EB; }
+.muse-product-card img { width: 100%; height: 148px; object-fit: cover; background: #F3F4F6; display: block; }
+.muse-product-body { padding: 8px 10px 7px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.muse-copy-line { font-size: 12px; color: #111B21; line-height: 1.35; margin-bottom: 5px; }
+.muse-copy-line b { font-weight: 700; }
+.muse-price-line { font-size: 12px; color: #111B21; margin-bottom: 4px; }
+.muse-price-line del { color: #667781; margin-right: 4px; }
+.muse-price-line b { font-weight: 700; }
+.muse-size-line { font-size: 11.5px; color: #3B4A54; margin-bottom: 5px; }
+
+.muse-card-buttons { border-top: 1px solid #E9EDEF; display: flex; flex-direction: column; }
+.muse-card-btn { border: 0; border-bottom: 1px solid #E9EDEF; background: #fff; color: var(--wa-teal); font-weight: 600; font-size: 12px; padding: 7px 6px; text-align: center; width: 100%; display: flex; align-items: center; justify-content: center; gap: 5px; transition: 0.15s; text-decoration: none; }
+.muse-card-btn:last-child { border-bottom: none; }
+.muse-card-btn:hover { background: #F5F7F6; }
+
+/* Card Final "Quer mais sugestões?" do Carrossel */
+.muse-more-card { flex: 0 0 215px; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.18); display: flex; flex-direction: column; border: 1px solid #E5E7EB; }
+.muse-more-banner { height: 115px; background: linear-gradient(135deg, #4F46E5 0%, #3B82F6 50%, #6366F1 100%); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.92); font-size: 26px; }
+.muse-more-body { padding: 10px; flex: 1; display: flex; flex-direction: column; justify-content: flex-start; }
+.muse-more-title { font-weight: 700; font-size: 12.5px; color: #111B21; margin-bottom: 6px; }
+.muse-more-desc { font-size: 12px; color: #3B4A54; line-height: 1.38; }
+
+/* Notificação Visual de Conexão com Assistente de Moda */
+.muse-transition { background: #F4EFFC; border-left: 3px solid #7E3AF2; padding: 7px 10px; border-radius: 6px; font-size: 11.5px; color: #5119B7; margin: 3px 0 5px; }
+.muse-transition .trans-header { font-weight: 700; margin-bottom: 2px; }
+.muse-transition .trans-payload { font-family: var(--mono-font); font-size: 10.5px; color: #2E1065; background: #EDE5F8; padding: 4px 6px; border-radius: 4px; display: inline-block; margin-top: 2px; word-break: break-word; }
+
+/* Barra Inferior Realista do WhatsApp (Composer + Barra de Navegação Android) */
+.wa-footer-wrap { background: var(--wa-bg); padding: 4px 8px 6px; display: flex; flex-direction: column; gap: 4px; z-index: 10; }
+.wa-composer-row { display: flex; align-items: flex-end; gap: 6px; }
+.wa-input-pill { flex: 1; background: #FFFFFF; border-radius: 22px; padding: 7px 12px; display: flex; align-items: center; gap: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.12); min-height: 40px; }
 .wa-emoji-icon { font-size: 16px; color: #667781; line-height: 1; user-select: none; }
 .wa-input-pill input { flex: 1; border: none; outline: none; background: transparent; font-size: 12.5px; color: #111B21; font-family: inherit; min-width: 0; }
 .wa-input-pill input::placeholder { color: #8696A0; }
