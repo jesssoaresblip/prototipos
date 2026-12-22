@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C&amp;A | Resumo de Volumetria &amp; Simulador — Checkout Nativo (v6)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #F2F2F0;
+  --panel: #FFFFFF;
+  --ink: #0F172A;
+  --muted: #64748B;
+  --line: #E2E8F0;
+  --soft: #F8FAFC;
+  --cea-blue: #002B49;
+  --wa-dark: #075E54;
+  --wa-teal: #008069;
+  --wa-bg: #EFEAE2;
+  --wa-out: #D9FDD3;
+  --flow-bg: #EDE9FE;
+  --flow-ink: #5B21B6;
+  --util-bg: #E0F2FE;
+  --util-ink: #0369A1;
+  --reg-bg: #E6F4EA;
+  --reg-ink: #137333;
+  --mkt-bg: #FCE7F3;
+  --mkt-ink: #9D174D;
+  --warn-bg: #FEF3C7;
+  --warn-ink: #92400E;
+  --ui-font: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --mono-font: "JetBrains Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 14px;
+  line-height: 1.48;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+button { cursor: pointer; font-family: inherit; }
+
+/* Topbar com navegação de páginas */
+.topbar {
+  background: #0A0A0A;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  min-height: 60px;
+  border-bottom: 1px solid #222;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand b { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+.brand span { font-size: 13px; color: #A8A8A8; border-left: 1px solid #333; padding-left: 12px; }
+
+.page-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #1A1A1A;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid #2E2E2E;
+}
+.page-tab {
+  border: none;
+  background: transparent;
+  color: #CBD5E1;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 7px;
+  transition: 0.15s;
+}
+.page-tab:hover { color: #fff; background: #262626; }
+.page-tab.active { background: #FFFFFF; color: #0A0A0A; }
+
+/* Containers de página */
+.page-view { display: none; width: 100%; max-width: 1280px; margin: 0 auto; padding: 20px 20px 40px; }
+.page-view.active { display: block; }
+
+/* Badges Meta */
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.meta-pill.flow { background: var(--flow-bg); color: var(--flow-ink); }
+.meta-pill.regular { background: var(--reg-bg); color: var(--reg-ink); }
+.meta-pill.utility { background: var(--util-bg); color: var(--util-ink); }
+.meta-pill.marketing { background: var(--mkt-bg); color: var(--mkt-ink); }
+.meta-pill.client { background: #E2E8F0; color: #334155; }
+.meta-pill.warn { background: var(--warn-bg); color: var(--warn-ink); }
+
+.mono { font-family: var(--mono-font); font-size: 11px; background: #F1F5F9; padding: 1px 5px; border-radius: 4px; color: #0F172A; }
+
+/* =================== PÁGINA 1: RESUMO =================== */
+.hero-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.hero-row h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+.hero-row p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.btn-cta-sim {
+  background: var(--cea-blue);
+  color: #fff;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.15s;
+}
+.btn-cta-sim:hover { background: #003e68; }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+@media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+.kpi-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+}
+.kpi-card .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+.kpi-card .val { font-size: 28px; font-weight: 700; color: var(--cea-blue); line-height: 1.15; margin: 4px 0 2px; }
+.kpi-card .sub { font-size: 12px; color: #475569; }
+.kpi-card.highlight { background: #0A0A0A; border-color: #0A0A0A; color: #fff; }
+.kpi-card.highlight .label { color: #94A3B8; }
+.kpi-card.highlight .val { color: #25D366; }
+.kpi-card.highlight .sub { color: #CBD5E1; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+}
+.card h2 { margin: 0 0 4px; font-size: 15.5px; font-weight: 700; }
+.card .card-sub { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
+
+table.exec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.8px;
+}
+table.exec-table th, table.exec-table td {
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+table.exec-table th { background: #0F172A; color: #fff; font-weight: 600; font-size: 12px; }
+table.exec-table td.num, table.exec-table th.num { text-align: center; font-family: var(--mono-font); width: 110px; }
+table.exec-table tr.sub-total td { background: #EEF2FF; font-weight: 700; }
+table.exec-table tr.grand-total td { background: #DBEAFE; font-weight: 700; font-size: 13.5px; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 980px) { .two-col { grid-template-columns: 1fr; } }
+
+/* Barras horizontais por tipo */
+.bar-group { margin-bottom: 12px; }
+.bar-group:last-child { margin-bottom: 0; }
+.bar-head { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; }
+.bar-track { height: 10px; background: #E2E8F0; border-radius: 999px; overflow: hidden; display: flex; }
+.bar-seg { height: 100%; }
+.bar-seg.flow { background: #7C3AED; }
+.bar-seg.regular { background: #16A34A; }
+.bar-seg.utility { background: #0284C7; }
+.bar-seg.client { background: #64748B; }
+.bar-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 11.5px; color: #475569; }
+.bar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+/* Pontos de atenção */
+.attention-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 980px) { .attention-grid { grid-template-columns: 1fr; } }
+.att-item {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.att-item h3 { margin: 6px 0 4px; font-size: 13px; color: var(--cea-blue); }
+.att-item p { margin: 0; font-size: 12px; color: #334155; line-height: 1.45; }
+
+.note-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: #FFFBEB;
+  border: 1px dashed #D97706;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #92400E;
+}
+
+/* Acordeão de tabelas auditáveis */
+details.audit-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--cea-blue);
+  padding: 4px 0;
+  list-style: none;
+}
+details.audit-details summary::-webkit-details-marker { display: none; }
+details.audit-details summary::before { content: "▸ "; font-size: 12px; }
+details.audit-details[open] summary::before { content: "▾ "; }
+
+/* =================== PÁGINA 2: SIMULAÇÃO LIMPA =================== */
+.sim-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.sim-switcher {
+  display: inline-flex;
+  gap: 6px;
+  background: #E2E8F0;
+  padding: 4px;
+  border-radius: 10px;
+}
+.sim-switch-btn {
+  border: none;
+  background: transparent;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 7px;
+  transition: 0.15s;
+}
+.sim-switch-btn.active { background: #0A0A0A; color: #fff; }
+
+.sim-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+.ctrl-btn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ctrl-btn:hover { background: #F1F5F9; }
+.ctrl-btn.primary { background: var(--cea-blue); border-color: var(--cea-blue); color: #fff; }
+.ctrl-btn.primary:hover { background: #003e68; }
+
+.sim-layout {
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 900px) { .sim-layout { grid-template-columns: 1fr; } }
+
+/* Celular WhatsApp — Design System Oficial */
+.stage { display: flex; justify-content: center; }
+.phone {
+  width: 396px;
+  height: 780px;
+  background: #111417;
+  border-radius: 42px;
+  padding: 10px;
+  box-shadow: 0 24px 50px rgba(0,0,0,0.24), inset 0 0 0 2px #2A2F35;
+  position: relative;
+}
+.phone-notch {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 12px;
+  height: 12px;
+  background: #090B0D;
+  border-radius: 50%;
+  z-index: 20;
+}
+.screen {
+  background: #EFEAE2;
+  border-radius: 32px;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.status {
+  height: 26px;
+  background: #008069;
+  color: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 18px 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+.wa-head {
+  background: #008069;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px 10px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.14);
+  z-index: 5;
+}
+.wa-head-left { display: flex; align-items: center; gap: 8px; }
+.wa-head-icons { display: flex; align-items: center; gap: 14px; opacity: 0.92; }
+.wa-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #111B21;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: -0.3px;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.wa-who b { display: flex; align-items: center; gap: 4px; font-size: 14.5px; font-weight: 600; line-height: 1.2; }
+.wa-who span { font-size: 11px; opacity: 0.88; display: block; line-height: 1.2; }
+
+.chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 12px 14px;
+  background-color: #EFEAE2;
+  background-image: radial-gradient(rgba(17,27,33,0.045) 1px, transparent 1.1px), radial-gradient(rgba(17,27,33,0.03) 1px, transparent 1.1px);
+  background-size: 22px 22px;
+  background-position: 0 0, 11px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.day {
+  margin: 2px auto 6px;
+  background: rgba(255,255,255,0.94);
+  color: #54656F;
+  font-size: 10.5px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  width: max-content;
+  box-shadow: 0 1px 0.5px rgba(11,20,26,0.13);
+  font-weight: 500;
+}
+
+.msg-row {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  cursor: pointer;
+}
+.msg-row.in { align-items: flex-start; }
+.msg-row.out { align-items: flex-end; }
+
+/* Card / Bolha oficial WhatsApp */
+.wa-card {
+  max-width: 84%;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #111B21;
+  box-shadow: 0 1px 0.5px rgba(11,20,26,0.13);
+  position: relative;
+  word-wrap: break-word;
+  transition: box-shadow 0.15s;
+}
+.msg-row.in .wa-card {
+  border-top-left-radius: 0;
+  margin-left: 6px;
+}
+.msg-row.in .wa-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -7px;
+  width: 0;
+  height: 0;
+  border-top: 9px solid #FFFFFF;
+  border-left: 7px solid transparent;
+}
+.msg-row.out .wa-card {
+  background: #D9FDD3;
+  border-top-right-radius: 0;
+  margin-right: 6px;
+}
+.msg-row.out .wa-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -7px;
+  width: 0;
+  height: 0;
+  border-top: 9px solid #D9FDD3;
+  border-right: 7px solid transparent;
+}
+.msg-row.selected .wa-card {
+  box-shadow: 0 0 0 2px #002B49, 0 3px 10px rgba(0,0,0,0.15);
+}
+
+/* Template Pix order_details (fiel à referência visual) */
+.wa-pix-card-top {
+  padding: 10px 12px 8px;
+}
+.wa-pix-charge {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #54656F;
+  text-transform: uppercase;
+  padding-bottom: 7px;
+  border-bottom: 1px dashed #CBD5E1;
+}
+.wa-pix-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px dashed #CBD5E1;
+}
+.wa-pix-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.wa-pix-logo span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #0A0A0A;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.wa-pix-item-info b {
+  display: block;
+  font-size: 12.8px;
+  font-weight: 600;
+  color: #111B21;
+  line-height: 1.25;
+}
+.wa-pix-item-info span {
+  display: block;
+  font-size: 11.5px;
+  color: #667781;
+  margin-top: 2px;
+}
+.wa-pix-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  font-size: 12.8px;
+  color: #111B21;
+}
+.wa-pix-total b { font-weight: 700; }
+
+.wa-body {
+  padding: 7px 10px 6px;
+  font-size: 12.6px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+.wa-body strong { font-weight: 700; color: #111B21; }
+.wa-body em { font-style: italic; color: #3B4A54; }
+.wa-quote {
+  border-left: 3px solid #D1D7DB;
+  padding-left: 8px;
+  color: #3B4A54;
+  display: block;
+  margin: 1px 0;
+}
+.wa-footer-text {
+  padding: 0 10px 6px;
+  font-size: 11.2px;
+  color: #667781;
+  line-height: 1.3;
+}
+
+.wa-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  font-size: 10px;
+  color: #667781;
+  padding: 0 9px 5px;
+  margin-top: -2px;
+}
+.wa-meta .ticks { display: inline-flex; align-items: center; color: #53BDEB; }
+
+.wa-reply-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #111B21;
+  background: rgba(0,0,0,0.05);
+  padding: 2px 7px;
+  border-radius: 5px;
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+/* Botões interativos conectados (padrão WhatsApp Cloud API) */
+.wa-actions {
+  border-top: 1px solid #E9EDEF;
+  display: flex;
+  flex-direction: column;
+}
+.wa-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  font-size: 12.6px;
+  font-weight: 500;
+  color: #008069;
+  border-bottom: 1px solid #E9EDEF;
+  background: transparent;
+}
+.wa-action-btn:last-child { border-bottom: none; border-radius: 0 0 8px 8px; }
+.wa-action-btn svg { flex-shrink: 0; }
+
+/* Botões de Resposta Rápida separados (Reply Buttons nativos Android/iOS) */
+.wa-quick-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 84%;
+  margin-left: 6px;
+  margin-top: 3px;
+}
+.wa-qr-btn {
+  background: #FFFFFF;
+  color: #008069;
+  font-size: 12.6px;
+  font-weight: 500;
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  box-shadow: 0 1px 0.5px rgba(11,20,26,0.13);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.wa-footer {
+  background: #EFEAE2;
+  padding: 6px 8px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wa-input {
+  flex: 1;
+  background: #FFFFFF;
+  border-radius: 24px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  color: #667781;
+  box-shadow: 0 1px 1px rgba(11,20,26,0.08);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wa-input span.composer-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wa-send {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #008069;
+  color: #fff;
+  border: none;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+.android-nav {
+  height: 20px;
+  background: #0B141A;
+  color: #8696A0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  font-size: 11px;
+}
+
+/* Lateral direita limpa da simulação */
+.side-summary {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+  position: sticky;
+  top: 16px;
+}
+.side-summary h3 { margin: 0 0 4px; font-size: 14.5px; font-weight: 700; }
+.side-summary .sub { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+
+.type-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+.type-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+.type-row b { font-family: var(--mono-font); font-size: 13px; }
+.type-row.total { background: #DBEAFE; border-color: #BFDBFE; font-weight: 700; }
+
+.selected-msg-box {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.selected-msg-box .label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  display: block;
+}
+.selected-detail {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 12px;
+}
+.selected-detail .origin {
+  font-family: var(--mono-font);
+  font-size: 10.5px;
+  color: #475569;
+  margin-top: 6px;
+  word-break: break-word;
+}
+.step-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 12px;
+}
+.step-chip {
+  font-family: var(--mono-font);
+  font-size: 10.5px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #334155;
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+.step-chip.active { background: var(--cea-blue); border-color: var(--cea-blue); color: #fff; }
+.step-chip.flow { border-color: #C4B5FD; color: var(--flow-ink); }
+.step-chip.utility { border-color: #7DD3FC; color: var(--util-ink); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <b>C&amp;A</b>
+    <span>Checkout Nativo · Volumetria de Mensagens</span>
+  </div>
+  <nav class="page-nav">
+    <button type="button" class="page-tab active" id="nav-resumo" onclick="abrirPagina('resumo')">1. Resumo de Mensagens</button>
+    <button type="button" class="page-tab" id="nav-simulacao" onclick="abrirPagina('simulacao')">2. Simulação das Jornadas</button>
+  </nav>
+</header>
+
+<!-- ==================== PÁGINA 1: RESUMO ==================== -->
+<main class="page-view active" id="page-resumo">
+  <div class="hero-row">
+    <div>
+      <h1>Resumo de Mensagens Trafegadas — Checkout Nativo</h1>
+      <p>Caminho feliz · Ordem: <b>Identificação</b> → <b>Sacola</b> → <b>Endereço</b> → <b>Pagamento</b> (Pix ou Cartão). Eventos <code>chat-state</code> (<code>composing</code>) não são contabilizados.</p>
+    </div>
+    <button type="button" class="btn-cta-sim" onclick="abrirPagina('simulacao')">Abrir Simulação das Jornadas →</button>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="label">Menor Jornada (Pix)</div>
+      <div class="val">9 msgs</div>
+      <div class="sub">6 Bot · 3 Cliente</div>
+    </div>
+    <div class="kpi-card highlight">
+      <div class="label">Maior Jornada (Cartão)</div>
+      <div class="val">26 msgs</div>
+      <div class="sub">14 Bot · 12 Cliente</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">WhatsApp Flows</div>
+      <div class="val">1 a 5</div>
+      <div class="sub">Por jornada (Bot)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="label">Templates Meta</div>
+      <div class="val">0 a 1</div>
+      <div class="sub">Utilidade no Pix · 0 Marketing</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Comparativo Executivo — Menor vs. Maior Jornada</h2>
+    <p class="card-sub">Quebra oficial por categoria Meta e premissas de cada cenário de caminho feliz.</p>
+    <table class="exec-table">
+      <thead>
+        <tr>
+          <th style="width:28%;">Indicador / Premissa</th>
+          <th style="width:36%;">Menor Jornada (Pix)</th>
+          <th style="width:36%;">Maior Jornada (Cartão)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Premissas do cenário</b></td>
+          <td>
+            • <b>Auth:</b> E-mail único (<span class="mono">ONE_EMAIL</span>)<br>
+            • <b>Sacola:</b> Sem alterações (<span class="mono">NO_CHANGES</span>)<br>
+            • <b>Endereço:</b> Já cadastrado + 1 opção de entrega<br>
+            • <b>Pagamento:</b> Pix (<span class="mono">SEM_CARTAO</span>), pago em até 10 min
+          </td>
+          <td>
+            • <b>Auth:</b> 2 e-mails (<span class="mono">TWO_EMAILS</span>) + token por e-mail<br>
+            • <b>Sacola:</b> Com alteração (segue com <b>“Continuar compra”</b> sem editar)<br>
+            • <b>Endereço:</b> Novo cadastro + múltiplas entregas + retirada (&gt;1 loja)<br>
+            • <b>Pagamento:</b> Cartão salvo + reCAPTCHA + confirmação e CSAT dinâmicos
+          </td>
+        </tr>
+        <tr>
+          <td><b>Bot — Template de Marketing</b></td>
+          <td class="num">0</td>
+          <td class="num">0</td>
+        </tr>
+        <tr>
+          <td><b>Bot — WhatsApp Flows</b></td>
+          <td class="num">1</td>
+          <td class="num">5</td>
+        </tr>
+        <tr>
+          <td><b>Bot — Mensagem Regular (Sessão)</b></td>
+          <td class="num">4</td>
+          <td class="num">9</td>
+        </tr>
+        <tr>
+          <td><b>Bot — Template de Utilidade (Outros)</b></td>
+          <td class="num">1</td>
+          <td class="num">0</td>
+        </tr>
+        <tr class="sub-total">
+          <td>Total de mensagens do Bot</td>
+          <td class="num">6</td>
+          <td class="num">14</td>
+        </tr>
+        <tr>
+          <td><b>Total de mensagens do Cliente</b></td>
+          <td class="num">3</td>
+          <td class="num">12</td>
+        </tr>
+        <tr class="grand-total">
+          <td>TOTAL GERAL DE MENSAGENS</td>
+          <td class="num">9</td>
+          <td class="num">26</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note-box">
+      <b>Nota sobre pós-pagamento no Cartão:</b> As 2 mensagens finais da Maior Jornada (<b>#25 confirmação de compra aprovada</b> e <b>#26 CSAT</b>) são exibidas de forma dinâmica após a aprovação externa/assíncrona em <span class="mono">[PA.2.3.0]</span>. Foram contabilizadas como <b>Mensagem Regular</b>.
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h2>Distribuição por Tipo de Mensagem</h2>
+      <p class="card-sub">Proporção visual de cada categoria no total de mensagens trafegadas.</p>
+      <div class="bar-group">
+        <div class="bar-head"><span>Menor Jornada (Pix)</span><span>9 msgs</span></div>
+        <div class="bar-track">
+          <div class="bar-seg flow" style="width:11.1%" title="Flows: 1"></div>
+          <div class="bar-seg regular" style="width:44.4%" title="Regular: 4"></div>
+          <div class="bar-seg utility" style="width:11.1%" title="Utilidade: 1"></div>
+          <div class="bar-seg client" style="width:33.4%" title="Cliente: 3"></div>
+        </div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-head"><span>Maior Jornada (Cartão)</span><span>26 msgs</span></div>
+        <div class="bar-track">
+          <div class="bar-seg flow" style="width:19.2%" title="Flows: 5"></div>
+          <div class="bar-seg regular" style="width:34.6%" title="Regular: 9"></div>
+          <div class="bar-seg client" style="width:46.2%" title="Cliente: 12"></div>
+        </div>
+      </div>
+      <div class="bar-legend">
+        <span><i style="background:#7C3AED"></i>WhatsApp Flows</span>
+        <span><i style="background:#16A34A"></i>Mensagem Regular</span>
+        <span><i style="background:#0284C7"></i>Template de Utilidade</span>
+        <span><i style="background:#64748B"></i>Cliente</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Volumetria por Skill</h2>
+      <p class="card-sub">Mensagens totais (Bot + Cliente) por módulo do checkout.</p>
+      <table class="exec-table">
+        <thead>
+          <tr>
+            <th>Skill (JSON)</th>
+            <th class="num">Menor</th>
+            <th class="num">Maior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="mono">authenticationhmg</span></td><td class="num">3</td><td class="num">6</td></tr>
+          <tr><td><span class="mono">carthmg</span></td><td class="num">0</td><td class="num">2</td></tr>
+          <tr><td><span class="mono">addresscheckouthmg</span></td><td class="num">2</td><td class="num">10</td></tr>
+          <tr><td><span class="mono">paymentscheckouthmg</span></td><td class="num">4</td><td class="num">8</td></tr>
+          <tr class="grand-total"><td>Total</td><td class="num">9</td><td class="num">26</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Pontos de Atenção e Validação</h2>
+    <p class="card-sub">Variações de caminho feliz e pontos técnicos dos JSONs que impactam custo ou contagem.</p>
+    <div class="attention-grid">
+      <div class="att-item">
+        <span class="meta-pill utility">Impacto em Custo · Pix</span>
+        <h3>Template de Utilidade no Pix</h3>
+        <p>Único template explícito nos JSONs: <span class="mono">napoli_cea_br_utility_fluxo_pagamento_codigo_pix</span> (bloco <span class="mono">[PA.3.1.0]</span>). Por ser Template de Utilidade, pode gerar cobrança diferenciada pela Meta.</p>
+      </div>
+      <div class="att-item">
+        <span class="meta-pill regular">Cartão · Pós-pagamento</span>
+        <h3>Confirmação + CSAT Dinâmicos</h3>
+        <p>Somadas <b>+2 mensagens do Bot</b> na Maior Jornada (#25 confirmação e #26 CSAT) após aprovação em <span class="mono">[PA.2.3.0]</span>.</p>
+      </div>
+      <div class="att-item">
+        <span class="meta-pill flow">Auth · 2 vs. &gt;2 e-mails</span>
+        <h3>TWO_EMAILS vs. MORE_THAN_TWO_EMAILS</h3>
+        <p><span class="mono">TWO_EMAILS</span> usa botões regulares (+2 msgs). <span class="mono">MORE_THAN_TWO_EMAILS</span> abre 1 Flow adicional (<span class="mono">flow_id: 1402917768564407</span>), totalizando 3 Bot e 2 Cliente nessa etapa.</p>
+      </div>
+      <div class="att-item">
+        <span class="meta-pill regular">Sacola · Sem edição</span>
+        <h3>Alteração na sacola</h3>
+        <p>Considerado <span class="mono">[VS.1.2.0] - Alteração de preço</span> (+1 Bot / +1 Cliente ao clicar em “Continuar compra”). Os blocos <span class="mono">[VS.1.3.0]</span> e <span class="mono">[VS.1.4.1]</span> têm volumetria idêntica.</p>
+      </div>
+      <div class="att-item">
+        <span class="meta-pill client">Sem impacto extra</span>
+        <h3>Parcelamento e Cupom</h3>
+        <p>Cartão e parcelamento ficam na mesma tela do Flow (<span class="mono">SCREEN_CARDS</span> em <span class="mono">[PA.2.1.0]</span>). Cupom apenas é concatenado no texto de revisão.</p>
+      </div>
+      <div class="att-item">
+        <span class="meta-pill warn">Homologação</span>
+        <h3>Trechos com MOCK</h3>
+        <p><span class="mono">authenticationhmg</span> (distribuição randômica de e-mails) e <span class="mono">paymentscheckouthmg</span> (<span class="mono">validationPixResponse</span> e <span class="mono">availableMethodsResponse</span>) contêm mocks.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <details class="audit-details">
+      <summary>Ver tabelas auditáveis completas (IDs de bloco dos JSONs)</summary>
+      <div class="two-col" style="margin-top:12px;">
+        <div>
+          <h3 style="margin:0 0 8px; font-size:13.5px; color:var(--cea-blue);">Menor Jornada (9 mensagens)</h3>
+          <table class="exec-table" id="tabelaAuditMenor"></table>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px; font-size:13.5px; color:var(--cea-blue);">Maior Jornada (26 mensagens)</h3>
+          <table class="exec-table" id="tabelaAuditMaior"></table>
+        </div>
+      </div>
+    </details>
+  </div>
+</main>
+
+<!-- ==================== PÁGINA 2: SIMULAÇÃO LIMPA ==================== -->
+<main class="page-view" id="page-simulacao">
+  <div class="sim-toolbar">
+    <div class="sim-switcher">
+      <button type="button" class="sim-switch-btn active" id="sim-btn-menor" onclick="selecionarJornada('menor')">Menor Jornada · 9 msgs (Pix)</button>
+      <button type="button" class="sim-switch-btn" id="sim-btn-maior" onclick="selecionarJornada('maior')">Maior Jornada · 26 msgs (Cartão)</button>
+    </div>
+    <div class="sim-controls">
+      <button type="button" class="ctrl-btn" onclick="voltarPasso()">◀ Anterior</button>
+      <button type="button" class="ctrl-btn primary" onclick="avancarPasso()">Próxima ▶</button>
+      <button type="button" class="ctrl-btn" onclick="exibirTudo()">Mostrar todas</button>
+      <button type="button" class="ctrl-btn" onclick="reiniciar()">Reiniciar</button>
+    </div>
+  </div>
+
+  <div class="sim-layout">
+    <div class="stage">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="screen">
+          <div class="status">
+            <span>18:30</span>
+            <span>5G ▮▮▮ &nbsp;🔋 89%</span>
+          </div>
+          <header class="wa-head">
+            <div class="wa-head-left">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+              <div class="wa-av">C&amp;A</div>
+              <div class="wa-who">
+                <b>C&amp;A <svg width="14" height="14" viewBox="0 0 24 24" fill="#25D366"><path d="M12 2l2.4 1.8 3-.2 1.2 2.8 2.8 1.2-.2 3L23 12l-1.8 2.4.2 3-2.8 1.2-1.2 2.8-3-.2L12 23l-2.4-1.8-3 .2-1.2-2.8-2.8-1.2.2-3L1 12l1.8-2.4-.2-3 2.8-1.2 1.2-2.8 3 .2L12 2z"/><path d="m9 12 2 2 4-4" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></b>
+                <span>Conta comercial oficial</span>
+              </div>
+            </div>
+            <div class="wa-head-icons">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+            </div>
+          </header>
+          <div class="chat" id="chat"></div>
+          <div class="wa-footer">
+            <div class="wa-input">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#667781" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2" stroke-linecap="round"/><circle cx="9" cy="10" r="1" fill="#667781"/><circle cx="15" cy="10" r="1" fill="#667781"/></svg>
+              <span class="composer-text" id="composerStatus">Mensagem</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#667781" stroke-width="1.8" stroke-linecap="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </div>
+            <button type="button" class="wa-send" onclick="avancarPasso()" title="Próxima mensagem">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+          </div>
+          <div class="android-nav"><span>‹</span><span>○</span><span>▢</span></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side-summary">
+      <h3 id="sideTitle">Tipos de Mensagem Trafegada</h3>
+      <p class="sub" id="sideSub">Clique em qualquer balão no celular para ver a classificação e o bloco de origem.</p>
+
+      <div class="type-list" id="sideTypeList"></div>
+
+      <div class="selected-msg-box">
+        <span class="label">Mensagem em destaque</span>
+        <div class="selected-detail" id="selectedDetail">
+          Clique em uma mensagem na conversa para inspecionar o tipo Meta e o bloco do JSON.
+        </div>
+        <div class="step-chips" id="stepChips"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+const JORNADAS = {
+  menor: {
+    nome: "Menor Jornada (Pix)",
+    passos: [
+      { num: 1, quem: "Bot", tipo: "flow", tipoLabel: "WhatsApp Flows", skill: "authenticationhmg", bloco: "[ID.1.0.1][FLOWS] - 4 last digits", blocoId: "1c705234-97a6-4001-a4b7-6e2960dc6bcf", texto: "Para sua segurança, preciso verificar o seu cadastro. 🔒\n\nPor favor, selecione o botão abaixo para confirmar os 4 últimos números do seu CPF.", cta: { label: "Confirmar cadastro", cls: "flow" }, hora: "18:30" },
+      { num: 2, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "authenticationhmg", bloco: "[ID.1.0.1][FLOWS] - 4 last digits", blocoId: "1c705234-97a6-4001-a4b7-6e2960dc6bcf", texto: "CPF confirmado: ••••1234", hora: "18:30" },
+      { num: 3, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "authenticationhmg", bloco: "[ID.1.1.1] E-mail único de cadastro", blocoId: "f3eeef64-27c2-4586-9c5e-73d34c17826e", texto: "✅ Seu CPF foi validado com sucesso!\n\nAs informações e atualizações do seu pedido serão enviadas para o e-mail cli***a@email.com.", hora: "18:30" },
+      { num: 4, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "addresscheckouthmg", bloco: "[ER.1.3.2] Somente uma forma de entrega", blocoId: "134f2510-6c98-4157-9fb8-c9ac0653b238", texto: "Legal! 😊\n\nConfira os detalhes para a entrega no endereço que encontrei:\n\n📍 R. Exemplo, 100 - Centro, São Paulo - SP, CEP 01000-000\n\n🚚 Entrega Normal: Grátis\n⮩ 7 dias úteis", botoes: ["Ir para pagamento", "Outro endereço"], hora: "18:31" },
+      { num: 5, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "addresscheckouthmg", bloco: "[ER.1.3.2] Somente uma forma de entrega", blocoId: "134f2510-6c98-4157-9fb8-c9ac0653b238", texto: "Ir para pagamento", hora: "18:31" },
+      { num: 6, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "paymentscheckouthmg", bloco: "[PA.3.0.0] Não - Seleção pagamento sem cartãoo", blocoId: "d8235b40-bff8-4a70-9e24-6788e56368ca", texto: "Revise os detalhes do seu pedido e escolha uma forma de pagamento. 🛍️\n\nEntrega normal\n📦 Pacote 1 — Receba em até 7 dias úteis\n> 1x Camisa slim fit preto | Tam. M | R$ 159,99\n\n--\n🚚 Frete: grátis\n↪️ Valor total: R$ 159,99\n📍 R. Exemplo, 100 - Centro, São Paulo - SP", botoes: ["Pagar com Pix", "Pagar pelo site/app", "Editar sacola"], hora: "18:31" },
+      { num: 7, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "paymentscheckouthmg", bloco: "[PA.3.0.0] Não - Seleção pagamento sem cartãoo", blocoId: "d8235b40-bff8-4a70-9e24-6788e56368ca", texto: "Pagar com Pix", hora: "18:31" },
+      { num: 8, quem: "Bot", tipo: "utility", tipoLabel: "Template de Utilidade", skill: "paymentscheckouthmg", bloco: "[PA.3.1.0] Pagar com Pix", blocoId: "93792c66-82d0-4909-a985-b6a9cc54cc33", pixOrder: { orderNumber: "1234567890-01", productName: "Camisa slim fit preto", quantity: "1", total: "R$ 159,99" }, texto: "*Para pagar via Pix:*\n\n- Copie o código Pix abaixo\n- Acesse o aplicativo bancário ou app de pagamentos\n- Selecione pagar com Pix\n- Cole o código e siga as etapas no app para a confirmação do pagamento\n\n> Este código Pix expira em 10 minutos. ⏱️", cta: { label: "Copiar código Pix", cls: "util" }, hora: "18:32" },
+      { num: 9, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "paymentscheckouthmg", bloco: "[PA.3.4.0] Conclusão e atualização pedido (Pix)", blocoId: "cc362dab-242f-4d38-9b0b-6640f85f8243", texto: "✅ Pronto, pedido realizado!\n\n> 🛍️ Número do pedido: 1234567890-01\n\nVocê receberá por e-mail os detalhes do pedido.\nAcompanhe as atualizações do seu pedido no site ou app da C&A.", cta: { label: "Acessar o app C&A", cls: "url" }, hora: "18:33" }
+    ]
+  },
+  maior: {
+    nome: "Maior Jornada (Cartão)",
+    passos: [
+      { num: 1, quem: "Bot", tipo: "flow", tipoLabel: "WhatsApp Flows", skill: "authenticationhmg", bloco: "[ID.1.0.1][FLOWS] - 4 last digits", blocoId: "1c705234-97a6-4001-a4b7-6e2960dc6bcf", texto: "Para sua segurança, preciso verificar o seu cadastro. 🔒\n\nPor favor, selecione o botão abaixo para confirmar os 4 últimos números do seu CPF.", cta: { label: "Confirmar cadastro", cls: "flow" }, hora: "18:30" },
+      { num: 2, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "authenticationhmg", bloco: "[ID.1.0.1][FLOWS] - 4 last digits", blocoId: "1c705234-97a6-4001-a4b7-6e2960dc6bcf", texto: "CPF confirmado: ••••1234", hora: "18:30" },
+      { num: 3, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "authenticationhmg", bloco: "[ID.1.1.3] Apenas 2 e-mails cadastrados", blocoId: "25529b86-bf88-4699-a485-a037cb6a7895", texto: "Encontrei dois e-mails no seu perfil.\n\nE-mail 1: cli***a@email.com\nE-mail 2: con***l@gmail.com\n\nEm qual você deseja receber o código de confirmação para continuar sua compra?", botoes: ["E-mail 1", "E-mail 2", "Não reconheço"], hora: "18:30" },
+      { num: 4, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "authenticationhmg", bloco: "[ID.1.1.3] Apenas 2 e-mails cadastrados", blocoId: "25529b86-bf88-4699-a485-a037cb6a7895", texto: "E-mail 1", hora: "18:30" },
+      { num: 5, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "authenticationhmg", bloco: "[ID.1.1.5] E-mail selecionado", blocoId: "7b6e5780-8542-4369-a04f-d61659f34c27", texto: "📩 Enviei um código de confirmação para o e-mail cli***a@email.com. Confira também o spam ou lixo eletrônico.\n\nDigite o código aqui no WhatsApp para continuar sua compra.\n⚠️ Válido por 15 minutos.", hora: "18:31" },
+      { num: 6, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "authenticationhmg", bloco: "[ID.1.1.5] E-mail selecionado", blocoId: "7b6e5780-8542-4369-a04f-d61659f34c27", texto: "22222222", hora: "18:31" },
+      { num: 7, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "carthmg", bloco: "[VS.1.2.0] - Alteração de preço", blocoId: "51a25f97-0f17-4679-9252-928a16a4cddf", texto: "Um ou mais itens tiveram alteração de preço.\n\n🛍️ Confira sua sacola atualizada:\n\nCamisa slim fit de algodão manga longa\nTam. M | Cor: Preto\nR$ 159,99\n\nSubtotal: R$ 159,99", botoes: ["Continuar compra", "Editar sacola", "Buscar outro produto"], hora: "18:31" },
+      { num: 8, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "carthmg", bloco: "[VS.1.2.0] - Alteração de preço", blocoId: "51a25f97-0f17-4679-9252-928a16a4cddf", texto: "Continuar compra", hora: "18:31" },
+      { num: 9, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "addresscheckouthmg", bloco: "[E.1.0.0] Novo Endereço - Informar CEP", blocoId: "0f191e32-ff5c-49e5-a9e1-27052cae2205", texto: "Certo! Vou consultar as opções de entrega disponíveis para você.\n\nPor favor, digite o CEP do local onde deseja receber seu pedido.", hora: "18:32" },
+      { num: 10, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "addresscheckouthmg", bloco: "[E.1.0.0] Novo Endereço - Informar CEP", blocoId: "0f191e32-ff5c-49e5-a9e1-27052cae2205", texto: "30492-010", hora: "18:32" },
+      { num: 11, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "addresscheckouthmg", bloco: "[E.1.2.0] Confirmação CEP", blocoId: "96cd522a-2acf-409a-9532-09da827e8e97", texto: "Encontramos os dados abaixo para o CEP 30492-010:\n\nLogradouro: Av. Exemplo\nBairro: Buritis\nCidade: Belo Horizonte\nEstado: MG\n\nO endereço está correto?", botoes: ["Sim, está correto", "Não, corrigir CEP"], hora: "18:32" },
+      { num: 12, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "addresscheckouthmg", bloco: "[E.1.2.0] Confirmação CEP", blocoId: "96cd522a-2acf-409a-9532-09da827e8e97", texto: "Sim, está correto", hora: "18:32" },
+      { num: 13, quem: "Bot", tipo: "flow", tipoLabel: "WhatsApp Flows", skill: "addresscheckouthmg", bloco: "[E.1.3.0][FLOWS] Cadastro de endereço", blocoId: "f9030047-20f2-4e68-85d8-307eadb0bb18", texto: "Atualização de Pedido\n\nAgora, complete os dados do endereço para receber seu pedido.", cta: { label: "Preencher endereço", cls: "flow" }, hora: "18:32" },
+      { num: 14, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "addresscheckouthmg", bloco: "[E.1.3.0][FLOWS] Cadastro de endereço", blocoId: "f9030047-20f2-4e68-85d8-307eadb0bb18", texto: "Endereço preenchido e enviado", hora: "18:33" },
+      { num: 15, quem: "Bot", tipo: "flow", tipoLabel: "WhatsApp Flows", skill: "addresscheckouthmg", bloco: "[ER.1.0.2][FLOWS] Escolha forma de entrega", blocoId: "857dc349-45eb-4155-aae1-627dff5c074b", texto: "Encontrei algumas opções para a entrega do seu pedido.\n\nSelecione o botão abaixo e escolha como prefere receber.", cta: { label: "Escolher entrega", cls: "flow" }, hora: "18:33" },
+      { num: 16, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "addresscheckouthmg", bloco: "[ER.1.0.2][FLOWS] Escolha forma de entrega", blocoId: "857dc349-45eb-4155-aae1-627dff5c074b", texto: "Retirar em loja", hora: "18:33" },
+      { num: 17, quem: "Bot", tipo: "flow", tipoLabel: "WhatsApp Flows", skill: "addresscheckouthmg", bloco: "[EL.1.1.0][FLOWS] Escolha a loja para retirada", blocoId: "4293a5d9-4bb9-4b77-9779-654e38ddb70e", texto: "Encontrei algumas lojas disponíveis para retirada.\n\nSelecione o botão abaixo e escolha onde prefere retirar seu pedido.", cta: { label: "Escolher loja", cls: "flow" }, hora: "18:34" },
+      { num: 18, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "addresscheckouthmg", bloco: "[EL.1.1.0][FLOWS] Escolha a loja para retirada", blocoId: "4293a5d9-4bb9-4b77-9779-654e38ddb70e", texto: "Loja selecionada", hora: "18:34" },
+      { num: 19, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "paymentscheckouthmg", bloco: "[PA.2.0.0] Seleção pagamento com opção cartão", blocoId: "aaf51933-a3fd-41dd-8000-6209a86397af", texto: "Agora é só escolher entre pagar com Pix ou cartão de crédito.\n\nCaso prefira usar outra forma de pagamento, selecione a opção Pagar pelo site/app.", botoes: ["Pagar com Pix", "Cartão de crédito", "Pagar pelo site/app"], hora: "18:34" },
+      { num: 20, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "paymentscheckouthmg", bloco: "[PA.2.0.0] Seleção pagamento com opção cartão", blocoId: "aaf51933-a3fd-41dd-8000-6209a86397af", texto: "Cartão de crédito", hora: "18:34" },
+      { num: 21, quem: "Bot", tipo: "flow", tipoLabel: "WhatsApp Flows", skill: "paymentscheckouthmg", bloco: "[PA.2.1.0][FLOWS] Cartões para pagamento", blocoId: "492ee891-6e44-4d32-b748-7c22fff24a6a", texto: "Escolha qual dos seus cartões cadastrados você quer usar nesta compra.", cta: { label: "Selecionar cartão", cls: "flow" }, hora: "18:35" },
+      { num: 22, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "paymentscheckouthmg", bloco: "[PA.2.1.0][FLOWS] Cartões para pagamento", blocoId: "492ee891-6e44-4d32-b748-7c22fff24a6a", texto: "Mastercard ****4168 · 3x sem juros", hora: "18:35" },
+      { num: 23, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "paymentscheckouthmg", bloco: "[PA.2.2.0] Webview reCAPTCHA", blocoId: "8a0d079e-263e-4d59-bf4a-35db7cbf5dc0", texto: "Agora só falta revisar os detalhes do seu pedido e *finalizar o pagamento* para concluir. 🛍️\n\n*Retirada em loja*\n\n📦 *Pacote 1*\n_Retire em até 1 dia útil_\n\n> ▸ 1x Vestido longo alça fina feminino\n> Tam. G | Cor: Bege\n> R$ 119,99\n\n--\n\n🚚 *Frete:* grátis\n🏷️ *Cupom aplicado:* BEMVINDO10 (-R$ 10,00)\n⮩ *Valor total:* R$ 109,99\n\n📍 *Loja para retirada:*\nAv. Farroupilha, 4545 - Igara, Canoas - RS", rodape: "Digite \"Editar sacola\" para atualizar os itens da sua compra", cta: { label: "Concluir compra", cls: "url" }, hora: "18:35" },
+      { num: 24, quem: "Cliente", tipo: "client", tipoLabel: "Cliente", skill: "paymentscheckouthmg", bloco: "[PA.2.2.0] Webview reCAPTCHA", blocoId: "8a0d079e-263e-4d59-bf4a-35db7cbf5dc0", texto: "Validação concluída", hora: "18:36" },
+      { num: 25, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "paymentscheckouthmg", bloco: "PA.2.2.0 Validação retorno pagamento", blocoId: "validacao-retorno-pagamento-994", texto: "✅ *Pronto, pedido realizado!*\n\n> 🛍️ *Número do pedido:*\n> 1234567890-01\n\nVocê receberá a confirmação de pagamento por e-mail.\nAcompanhe as *atualizações do seu pedido* no site ou app da C&A.", cta: { label: "Acessar o app C&A", cls: "url" }, hora: "18:36" },
+      { num: 26, quem: "Bot", tipo: "regular", tipoLabel: "Mensagem Regular", skill: "paymentscheckouthmg", bloco: "PA.2.2.0 Pesquisa CSAT", blocoId: "pesquisa-csat-12294", texto: "*Avalie a sua experiência com a nossa IA Assistente de Moda* ❤️\nA sua resposta nos ajuda a melhorar, não se preocupe que é rápido e fácil.", cta: { label: "Avaliar experiência", cls: "url" }, hora: "18:36" }
+    ]
+  }
+};
+
+let jornadaAtual = "menor";
+let limitePasso = JORNADAS.menor.passos.length;
+let passoSelecionado = 1;
+
+function abrirPagina(pagina) {
+  document.getElementById("page-resumo").classList.toggle("active", pagina === "resumo");
+  document.getElementById("page-simulacao").classList.toggle("active", pagina === "simulacao");
+  document.getElementById("nav-resumo").classList.toggle("active", pagina === "resumo");
+  document.getElementById("nav-simulacao").classList.toggle("active", pagina === "simulacao");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function selecionarJornada(key) {
+  jornadaAtual = key;
+  document.getElementById("sim-btn-menor").classList.toggle("active", key === "menor");
+  document.getElementById("sim-btn-maior").classList.toggle("active", key === "maior");
+  limitePasso = JORNADAS[key].passos.length;
+  passoSelecionado = 1;
+  renderSimulacao();
+}
+
+function avancarPasso() {
+  const total = JORNADAS[jornadaAtual].passos.length;
+  if (limitePasso < total) {
+    limitePasso++;
+    passoSelecionado = limitePasso;
+  } else {
+    limitePasso = 1;
+    passoSelecionado = 1;
+  }
+  renderSimulacao();
+  scrollChatEnd();
+}
+
+function voltarPasso() {
+  if (limitePasso > 1) {
+    limitePasso--;
+    passoSelecionado = limitePasso;
+    renderSimulacao();
+    scrollChatEnd();
+  }
+}
+
+function exibirTudo() {
+  limitePasso = JORNADAS[jornadaAtual].passos.length;
+  passoSelecionado = limitePasso;
+  renderSimulacao();
+  scrollChatEnd();
+}
+
+function reiniciar() {
+  limitePasso = 1;
+  passoSelecionado = 1;
+  renderSimulacao();
+}
+
+function focarPasso(num) {
+  if (limitePasso < num) limitePasso = num;
+  passoSelecionado = num;
+  renderSimulacao();
+  const el = document.getElementById("bub-step-" + num);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function scrollChatEnd() {
+  setTimeout(() => {
+    const c = document.getElementById("chat");
+    if (c) c.scrollTop = c.scrollHeight;
+  }, 30);
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+}
+
+function fmtWa(s) {
+  let out = String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  out = out.split("\n").map(line => {
+    if (line.startsWith("&gt; ")) {
+      return `<span class="wa-quote">${line.slice(5)}</span>`;
+    }
+    return line;
+  }).join("<br>");
+  out = out.replace(/\*([^*]+)\*/g, "<strong>$1</strong>");
+  out = out.replace(/_([^_]+)_/g, "<em>$1</em>");
+  return out;
+}
+
+const ICONS = {
+  ticks: `<svg width="15" height="10" viewBox="0 0 16 11" fill="none"><path d="M1 5.5 4.5 9 11 1.5" stroke="#53BDEB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 5.5 9 9l6-7.5" stroke="#53BDEB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  flow: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>`,
+  url: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
+  copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  reply: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>`
+};
+
+function renderSimulacao() {
+  const j = JORNADAS[jornadaAtual];
+  const chat = document.getElementById("chat");
+  let html = `<div class="day">Hoje</div>`;
+
+  for (let i = 0; i < limitePasso; i++) {
+    const p = j.passos[i];
+    const side = p.quem === "Bot" ? "in" : "out";
+    const sel = p.num === passoSelecionado ? " selected" : "";
+    const metaHtml = `<div class="wa-meta"><span>${p.hora}</span>${p.quem === "Cliente" ? `<span class="ticks">${ICONS.ticks}</span>` : ""}</div>`;
+
+    let headerHtml = "";
+    let extraMid = "";
+    let connectedActions = "";
+    let quickReplies = "";
+    let replyChip = "";
+
+    // Componente oficial: Template Pix (order_details fiel à referência)
+    if (p.tipo === "utility" && p.pixOrder) {
+      headerHtml = `
+        <div class="wa-pix-card-top">
+          <div class="wa-pix-charge">CHARGE #${esc(p.pixOrder.orderNumber)}</div>
+          <div class="wa-pix-item">
+            <div class="wa-pix-logo"><span>C&amp;A</span></div>
+            <div class="wa-pix-item-info">
+              <b>${esc(p.pixOrder.productName)}</b>
+              <span>Quantity ${esc(p.pixOrder.quantity)}</span>
+            </div>
+          </div>
+          <div class="wa-pix-total">
+            <span>Total</span>
+            <b>${esc(p.pixOrder.total)}</b>
+          </div>
+        </div>`;
+      connectedActions = `<div class="wa-actions"><div class="wa-action-btn">${ICONS.copy}<span>${esc(p.cta.label)}</span></div></div>`;
+    }
+    // Componente oficial: WhatsApp Flows (interactive.type: flow)
+    else if (p.tipo === "flow" && p.cta) {
+      connectedActions = `<div class="wa-actions"><div class="wa-action-btn">${ICONS.flow}<span>${esc(p.cta.label)}</span></div></div>`;
+    }
+    // Componente oficial: CTA URL (interactive.type: cta_url)
+    else if (p.cta && p.cta.cls === "url") {
+      connectedActions = `<div class="wa-actions"><div class="wa-action-btn">${ICONS.url}<span>${esc(p.cta.label)}</span></div></div>`;
+    }
+    // Componente oficial: Reply Buttons (interactive.type: button)
+    if (p.botoes && p.botoes.length) {
+      quickReplies = `<div class="wa-quick-replies">${p.botoes.map(b => `<div class="wa-qr-btn">${ICONS.reply}<span>${esc(b)}</span></div>`).join("")}</div>`;
+    }
+    // Resposta do usuário a um WhatsApp Flow (nfm_reply)
+    if (p.quem === "Cliente" && i > 0 && j.passos[i - 1].tipo === "flow") {
+      replyChip = `<div class="wa-reply-chip">${ICONS.flow}<span>Formulário enviado</span></div>`;
+    }
+
+    html += `
+      <div class="msg-row ${side}${sel}" id="bub-step-${p.num}" onclick="focarPasso(${p.num})">
+        <div class="wa-card">
+          ${headerHtml}
+          <div class="wa-body">${replyChip}${fmtWa(p.texto)}</div>
+          ${p.rodape ? `<div class="wa-footer-text">${esc(p.rodape)}</div>` : ""}
+          ${extraMid}
+          ${metaHtml}
+          ${connectedActions}
+        </div>
+        ${quickReplies}
+      </div>`;
+  }
+  chat.innerHTML = html;
+
+  document.getElementById("composerStatus").textContent =
+    limitePasso < j.passos.length ? `Passo ${limitePasso} de ${j.passos.length}` : `Fim da conversa (${j.passos.length}/${j.passos.length})`;
+
+  const visiveis = j.passos;
+  const counts = { marketing: 0, flow: 0, regular: 0, utility: 0, client: 0 };
+  visiveis.forEach(p => { if (counts[p.tipo] !== undefined) counts[p.tipo]++; });
+  const totalBot = counts.marketing + counts.flow + counts.regular + counts.utility;
+
+  document.getElementById("sideTitle").textContent = j.nome;
+  document.getElementById("sideTypeList").innerHTML = `
+    <div class="type-row"><span class="meta-pill marketing">Template Marketing</span><b>${counts.marketing}</b></div>
+    <div class="type-row"><span class="meta-pill flow">WhatsApp Flows</span><b>${counts.flow}</b></div>
+    <div class="type-row"><span class="meta-pill regular">Mensagem Regular</span><b>${counts.regular}</b></div>
+    <div class="type-row"><span class="meta-pill utility">Template Utilidade</span><b>${counts.utility}</b></div>
+    <div class="type-row"><span><b>Total Bot</b></span><b>${totalBot}</b></div>
+    <div class="type-row"><span class="meta-pill client">Cliente</span><b>${counts.client}</b></div>
+    <div class="type-row total"><span>TOTAL GERAL</span><b>${visiveis.length}</b></div>`;
+
+  const pSel = j.passos.find(x => x.num === passoSelecionado) || j.passos[0];
+  document.getElementById("selectedDetail").innerHTML = `
+    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+      <b>#${pSel.num} · ${pSel.quem}</b>
+      <span class="meta-pill ${pSel.tipo}">${pSel.tipoLabel}</span>
+    </div>
+    <div>${esc(pSel.texto).slice(0, 140)}${pSel.texto.length > 140 ? "..." : ""}</div>
+    <div class="origin">Skill: ${pSel.skill}<br>Bloco: ${pSel.bloco}<br>ID: ${pSel.blocoId}</div>`;
+
+  document.getElementById("stepChips").innerHTML = j.passos.map(p => {
+    const cls = ["step-chip"];
+    if (p.num === passoSelecionado) cls.push("active");
+    else if (p.tipo === "flow") cls.push("flow");
+    else if (p.tipo === "utility") cls.push("utility");
+    return `<button type="button" class="${cls.join(" ")}" onclick="focarPasso(${p.num})">#${p.num}</button>`;
+  }).join("");
+}
+
+function renderAuditTable(id, key) {
+  const j = JORNADAS[key];
+  document.getElementById(id).innerHTML = `
+    <thead>
+      <tr><th class="num">#</th><th>Quem</th><th>Tipo Meta</th><th>Bloco (JSON)</th></tr>
+    </thead>
+    <tbody>
+      ${j.passos.map(p => `
+        <tr>
+          <td class="num">${p.num}</td>
+          <td><b>${p.quem}</b></td>
+          <td><span class="meta-pill ${p.tipo}">${p.tipoLabel}</span></td>
+          <td><span class="mono">${p.skill}</span><br>${p.bloco}<br><span style="font-size:10px;color:#64748b;">${p.blocoId}</span></td>
+        </tr>`).join("")}
+    </tbody>`;
+}
+
+renderAuditTable("tabelaAuditMenor", "menor");
+renderAuditTable("tabelaAuditMaior", "maior");
+renderSimulacao();
+</script>
+</body>
+</html>
