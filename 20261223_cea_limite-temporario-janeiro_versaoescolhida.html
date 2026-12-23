@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C&amp;A Pay | Simulador — Limite Temporário Janeiro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #EDEDEB;
+  --panel: #FFFFFF;
+  --ink: #0A0A0A;
+  --on-ink: #FFFFFF;
+  --muted: #666666;
+  --line: #D8D8D6;
+  --soft: #F6F6F5;
+  --wa-dark: #075E54;
+  --wa-teal: #008069;
+  --wa-bg: #EFEAE2;
+  --wa-out: #D9FDD3;
+  --cea-blue: #002B49;
+  --muse-purple: #6D28D9;
+  --ui-font: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --wa-font: "Instrument Sans", Roboto, Helvetica, Arial, sans-serif;
+  --mono-font: "JetBrains Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 13.5px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+button { cursor: pointer; font-family: inherit; }
+
+/* Topbar */
+.topbar {
+  background: #0A0A0A;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  min-height: 58px;
+  border-bottom: 1px solid #222;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand b { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+.brand span {
+  font-size: 13px;
+  color: #A8A8A8;
+  border-left: 1px solid #333;
+  padding-left: 12px;
+  margin-left: 4px;
+}
+.campaign-badge {
+  background: #1E1E1E;
+  border: 1px solid #383838;
+  color: #E8E8E8;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.campaign-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #25D366;
+  display: inline-block;
+}
+
+/* Grid Principal — 2 Colunas (Simulador + Regras de Negócio) */
+.bench {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(390px, 1fr) 440px;
+  gap: 20px;
+  padding: 20px 24px;
+  min-height: 0;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+}
+@media (max-width: 960px) {
+  .bench {
+    grid-template-columns: 1fr;
+    padding: 14px;
+  }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+.panel-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #FAF9F8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.panel-head h2 { margin: 0; font-size: 14px; font-weight: 700; color: #111; }
+.panel-head p { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; }
+.panel-body { overflow-y: auto; padding: 16px; flex: 1; }
+
+.reset-btn {
+  width: 100%;
+  background: #0A0A0A;
+  color: #FFFFFF;
+  border: 1px solid #0A0A0A;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 12.5px;
+  margin-top: 14px;
+  transition: 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.reset-btn:hover { background: #262626; }
+
+/* Simulador WhatsApp Central — Interface Realista Android/WhatsApp */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: start;
+}
+.phone {
+  width: 100%;
+  max-width: 392px;
+  height: 780px;
+  background: #14171A;
+  border-radius: 40px;
+  padding: 10px;
+  box-shadow: 0 24px 48px rgba(0,0,0,0.34), inset 0 0 0 2px #2B3036;
+  position: relative;
+}
+.phone-notch {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  background: #0A0C0E;
+  border-radius: 50%;
+  z-index: 20;
+  box-shadow: inset 0 0 2px rgba(255,255,255,0.2);
+}
+.screen {
+  background: var(--wa-bg);
+  border-radius: 30px;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--wa-font);
+  position: relative;
+}
+
+/* Barra de Status Realista */
+.status {
+  height: 26px;
+  background: var(--wa-dark);
+  color: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 16px 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+.status-left { display: flex; align-items: center; gap: 5px; }
+.status-right { display: flex; align-items: center; gap: 5px; font-size: 10px; }
+
+/* Cabeçalho WhatsApp Realista */
+.wa-head {
+  background: var(--wa-dark);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 8px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.18);
+  z-index: 5;
+}
+.wa-head-left { display: flex; align-items: center; gap: 8px; }
+.wa-back { font-size: 16px; color: #fff; opacity: 0.95; padding-right: 2px; }
+.wa-head .av {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #0A0A0A;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 11px;
+  border: 1px solid rgba(255,255,255,0.25);
+}
+.wa-head .who b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  line-height: 1.2;
+}
+.verified-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #25D366;
+  color: #075E54;
+  font-size: 9px;
+  font-weight: 900;
+}
+.wa-head .who span { font-size: 10.5px; opacity: 0.85; display: block; transition: 0.15s; }
+.wa-head .who span.typing-status { color: #A3E635; font-weight: 600; opacity: 1; }
+.wa-head-actions { display: flex; align-items: center; gap: 12px; font-size: 15px; opacity: 0.9; padding-right: 4px; }
+
+/* Área de Mensagens */
+.chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 10px 14px;
+  background-image: radial-gradient(rgba(7,94,84,0.06) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.day {
+  margin: 4px auto 2px;
+  background: #FFFFFF;
+  color: #54656F;
+  font-size: 10.5px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  width: max-content;
+  box-shadow: 0 1px 0.5px rgba(0,0,0,0.12);
+  text-align: center;
+  font-weight: 600;
+}
+.row { display: flex; margin: 1px 0; width: 100%; }
+.row.in { justify-content: flex-start; }
+.row.out { justify-content: flex-end; }
+
+.bub {
+  max-width: 90%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12.6px;
+  line-height: 1.38;
+  color: #111B21;
+  background: #fff;
+  box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+  position: relative;
+  word-wrap: break-word;
+}
+.row.in .bub { border-top-left-radius: 2px; }
+.row.out .bub { background: var(--wa-out); border-top-right-radius: 2px; }
+.bub p { margin: 0 0 6px 0; }
+.bub p:last-child { margin-bottom: 0; }
+.bub ul.benefit-list {
+  margin: 4px 0 6px 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.meta { float: right; margin: 3px 0 -2px 8px; font-size: 10px; color: #667781; }
+.meta .ticks { color: #53BDEB; font-weight: 700; margin-left: 2px; }
+
+/* Destaque de variável dinâmica */
+.dyn-var {
+  background: #FFF1A8;
+  box-shadow: 0 0 0 1px #E6C94A;
+  border-radius: 3px;
+  padding: 0 3px;
+  font-weight: 600;
+  color: #111;
+}
+
+/* Bolha de Digitando */
+.typing-bub {
+  padding: 10px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+}
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8696A0;
+  animation: waTyping 1.2s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes waTyping {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Carrossel Horizontal WhatsApp */
+.carousel-container {
+  width: 100%;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  display: flex;
+  gap: 8px;
+  scrollbar-width: thin;
+  flex-shrink: 0;
+}
+.carousel-card {
+  flex: 0 0 218px;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.16);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.carousel-card-img-wrap {
+  position: relative;
+  width: 100%;
+  height: 118px;
+  background: #E9ECEF;
+}
+.carousel-card-img-wrap img {
+  width: 100%;
+  height: 118px;
+  object-fit: cover;
+  display: block;
+}
+.carousel-card-body {
+  padding: 9px 10px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.carousel-card-title { font-weight: 700; font-size: 12.5px; color: #111; margin-bottom: 3px; }
+.carousel-card-desc { font-size: 11.5px; color: #3B4A54; line-height: 1.35; }
+.carousel-card button {
+  background: #F0F4F4;
+  border: none;
+  color: var(--wa-teal);
+  font-weight: 600;
+  font-size: 11.8px;
+  padding: 8px 6px;
+  border-radius: 6px;
+  width: 100%;
+  cursor: pointer;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: 0.15s;
+}
+.carousel-card button:hover { background: #E1ECEC; }
+
+/* Vitrine Assistente de Moda (Shopping Muse) */
+.muse-vitrine-header {
+  background: #fff;
+  border-radius: 8px 8px 0 0;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #111B21;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 90%;
+  box-shadow: 0 1px 0.5px rgba(0,0,0,0.1);
+  margin-bottom: -4px;
+}
+.muse-vitrine-header .meta { float: none; margin: 0 0 0 8px; }
+
+.muse-product-card {
+  flex: 0 0 215px;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.18);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #E5E7EB;
+}
+.muse-product-card img {
+  width: 100%;
+  height: 148px;
+  object-fit: cover;
+  background: #F3F4F6;
+  display: block;
+}
+.muse-product-body {
+  padding: 8px 10px 7px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.muse-copy-line { font-size: 12px; color: #111B21; line-height: 1.35; margin-bottom: 5px; }
+.muse-copy-line b { font-weight: 700; }
+.muse-price-line { font-size: 12px; color: #111B21; margin-bottom: 4px; }
+.muse-price-line del { color: #667781; margin-right: 4px; }
+.muse-price-line b { font-weight: 700; }
+.muse-size-line { font-size: 11.5px; color: #3B4A54; margin-bottom: 5px; }
+
+.muse-card-buttons { border-top: 1px solid #E9EDEF; display: flex; flex-direction: column; }
+.muse-card-btn {
+  border: 0;
+  border-bottom: 1px solid #E9EDEF;
+  background: #fff;
+  color: var(--wa-teal);
+  font-weight: 600;
+  font-size: 12px;
+  padding: 7px 6px;
+  text-align: center;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: 0.15s;
+  text-decoration: none;
+}
+.muse-card-btn:last-child { border-bottom: none; }
+.muse-card-btn:hover { background: #F5F7F6; }
+
+/* Card Final "Quer mais sugestões?" */
+.muse-more-card {
+  flex: 0 0 215px;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.18);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #E5E7EB;
+}
+.muse-more-banner {
+  height: 115px;
+  background: linear-gradient(135deg, #4F46E5 0%, #3B82F6 50%, #6366F1 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255,255,255,0.92);
+  font-size: 26px;
+}
+.muse-more-body { padding: 10px; flex: 1; display: flex; flex-direction: column; }
+.muse-more-title { font-weight: 700; font-size: 12.5px; color: #111B21; margin-bottom: 6px; }
+.muse-more-desc { font-size: 12px; color: #3B4A54; line-height: 1.38; }
+
+/* Notificação Visual de Conexão com Assistente de Moda */
+.muse-transition {
+  background: #F4EFFC;
+  border-left: 3px solid #7E3AF2;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: #5119B7;
+  margin: 3px 0 5px;
+}
+.muse-transition .trans-header { font-weight: 700; margin-bottom: 2px; }
+.muse-transition .trans-payload {
+  font-family: var(--mono-font);
+  font-size: 10.5px;
+  color: #2E1065;
+  background: #EDE5F8;
+  padding: 4px 6px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+/* Barra Inferior Realista do WhatsApp */
+.wa-footer-wrap {
+  background: var(--wa-bg);
+  padding: 4px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 10;
+}
+.wa-composer-row { display: flex; align-items: flex-end; gap: 6px; }
+.wa-input-pill {
+  flex: 1;
+  background: #FFFFFF;
+  border-radius: 22px;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+  min-height: 40px;
+}
+.wa-emoji-icon { font-size: 16px; color: #667781; line-height: 1; user-select: none; }
+.wa-input-pill input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 12.5px;
+  color: #111B21;
+  font-family: inherit;
+  min-width: 0;
+}
+.wa-input-pill input::placeholder { color: #8696A0; }
+.wa-send-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--wa-teal);
+  color: #FFFFFF;
+  border: none;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  flex-shrink: 0;
+  transition: 0.15s;
+}
+.wa-send-circle:hover { background: #006b57; transform: scale(1.03); }
+
+.android-nav {
+  height: 22px;
+  background: #0B141A;
+  color: #8696A0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  font-size: 12px;
+  padding: 0 28px;
+}
+.android-nav span { opacity: 0.75; }
+
+/* Painel Direito: Regras de Negócio */
+.exec-item {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 13px;
+  margin-bottom: 13px;
+}
+.exec-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.exec-item h3 { margin: 0 0 5px 0; font-size: 13px; font-weight: 700; color: var(--cea-blue); }
+.exec-item p { margin: 0; font-size: 12px; color: #444; line-height: 1.45; }
+.exec-tag {
+  display: inline-block;
+  background: #E9ECEF;
+  color: #495057;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+.exec-tag.highlight { background: #E6F4EA; color: #137333; }
+.exec-tag.muse { background: #EDE9FE; color: #5B21B6; }
+
+.code-snippet {
+  background: #14171A;
+  color: #E5E7EB;
+  font-family: var(--mono-font);
+  font-size: 11px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  margin-top: 6px;
+  overflow-x: auto;
+  line-height: 1.4;
+}
+
+.var-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 11.2px;
+}
+.var-table th, .var-table td {
+  border: 1px solid var(--line);
+  padding: 5px 7px;
+  text-align: left;
+  vertical-align: top;
+}
+.var-table th {
+  background: var(--soft);
+  font-weight: 700;
+  color: #222;
+}
+.var-pill {
+  background: #FFF1A8;
+  border: 1px solid #E6C94A;
+  color: #111;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--mono-font);
+  white-space: nowrap;
+}
+
+.card-spec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+}
+.card-spec-item {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11.4px;
+}
+.card-spec-item b { color: #111; display: block; margin-bottom: 2px; }
+.card-spec-item span { color: #444; display: block; line-height: 1.35; }
+.card-spec-item code {
+  display: inline-block;
+  margin-top: 4px;
+  font-family: var(--mono-font);
+  font-size: 10px;
+  background: #EDE9FE;
+  color: #5B21B6;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <b>C&amp;A Pay</b>
+    <span>Simulador — Limite Temporário Janeiro</span>
+  </div>
+  <div class="campaign-badge"><i></i> Campanha Janeiro · Versão Final</div>
+</header>
+
+<div class="bench">
+
+  <!-- Coluna Principal: Simulador Android/WhatsApp -->
+  <main class="stage">
+    <div class="phone">
+      <div class="phone-notch"></div>
+      <div class="screen">
+        <!-- Barra de status Android -->
+        <div class="status">
+          <div class="status-left">
+            <span>19:05</span>
+            <span>💬</span>
+          </div>
+          <div class="status-right">
+            <span>VoLTE</span>
+            <span>5G ▮▮▮</span>
+            <span>🔋 84%</span>
+          </div>
+        </div>
+
+        <!-- Cabeçalho WhatsApp -->
+        <header class="wa-head">
+          <div class="wa-head-left">
+            <span class="wa-back">←</span>
+            <div class="av">C&amp;A</div>
+            <div class="who">
+              <b>C&amp;A <span class="verified-badge">✓</span></b>
+              <span id="waSubtitle">Conta comercial oficial</span>
+            </div>
+          </div>
+          <div class="wa-head-actions">
+            <span>⋮</span>
+          </div>
+        </header>
+
+        <!-- Área de Conversa -->
+        <div class="chat" id="chat"></div>
+
+        <!-- Campo de Mensagem Realista do WhatsApp -->
+        <div class="wa-footer-wrap">
+          <div class="wa-composer-row">
+            <div class="wa-input-pill">
+              <span class="wa-emoji-icon">☺</span>
+              <input type="text" id="waNativeInput" placeholder="Mensagem" onkeydown="if(event.key==='Enter') enviarMensagemCelular()">
+            </div>
+            <button type="button" class="wa-send-circle" title="Enviar mensagem" onclick="enviarMensagemCelular()">➤</button>
+          </div>
+        </div>
+
+        <!-- Barra de Navegação Android -->
+        <div class="android-nav">
+          <span>‹</span>
+          <span>○</span>
+          <span>▢</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Coluna Direita: Regras de Negócio -->
+  <aside class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Regras de Negócio</h2>
+        <p>Mapeamento executivo da versão final de Janeiro</p>
+      </div>
+    </div>
+    <div class="panel-body">
+
+      <div class="exec-item">
+        <span class="exec-tag muse">Template Marketing · Janeiro</span>
+        <h3>1. Variáveis do Texto Principal</h3>
+        <p>Os trechos destacados em amarelo no chat correspondem às variáveis dinâmicas aprovadas para o disparo:</p>
+        <table class="var-table">
+          <thead>
+            <tr>
+              <th>Variável</th>
+              <th>Significado</th>
+              <th>Exemplo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="var-pill">{{1}}</span></td>
+              <td>Primeiro nome da cliente</td>
+              <td>Ana</td>
+            </tr>
+            <tr>
+              <td><span class="var-pill">{{2}}</span></td>
+              <td>Valor do limite temporário</td>
+              <td>2.000</td>
+            </tr>
+            <tr>
+              <td><span class="var-pill">{{3}}</span></td>
+              <td>Validade do limite</td>
+              <td>31/01</td>
+            </tr>
+            <tr>
+              <td><span class="var-pill">{{4}}</span></td>
+              <td>Valor do cashback disponível</td>
+              <td>50</td>
+            </tr>
+            <tr>
+              <td><span class="var-pill">{{5}}</span></td>
+              <td>Validade do cashback</td>
+              <td>31/01</td>
+            </tr>
+            <tr>
+              <td><span class="var-pill">{{6}}</span></td>
+              <td>Chamada para o carrossel</td>
+              <td>Escolha uma categoria abaixo e aproveite para renovar seus looks de verão. ⛱️</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="exec-item">
+        <span class="exec-tag highlight">Padrão de Payload · Shopping Muse</span>
+        <h3>2. Frase Padrão no Clique dos Botões</h3>
+        <p>Ao clicar em qualquer botão de categoria do carrossel, o fluxo envia uma frase padrão concatenada com o texto do botão para o <b>Assistente de Moda (Shopping Muse)</b>:</p>
+        <div class="code-snippet">Payload: Quero ver opções de {{texto do botao}}</div>
+        <p style="margin-top:6px;">Formatação aplicada no template: <b>negrito</b> (<code>*texto*</code>) em <i>limite disponível no C&amp;A Pay</i>, <i>R$ {{2}}</i> e <i>{{3}}</i>; e <i>itálico</i> (<code>_texto_</code>) nos 3 itens da lista de benefícios.</p>
+      </div>
+
+      <div class="exec-item">
+        <span class="exec-tag">Carrossel Fixo · 5 Categorias</span>
+        <h3>3. Textos Propostos para os Cards</h3>
+        <div class="card-spec-list">
+          <div class="card-spec-item">
+            <b>1. Moda feminina</b>
+            <span>Vestidos, blusas, jeans e novidades para renovar o guarda-roupa.</span>
+            <code>Quero ver opções de Moda feminina</code>
+          </div>
+          <div class="card-spec-item">
+            <b>2. Moda masculina</b>
+            <span>Camisetas, bermudas, camisas e básicos versáteis.</span>
+            <code>Quero ver opções de Moda masculina</code>
+          </div>
+          <div class="card-spec-item">
+            <b>3. Moda infantil</b>
+            <span>Peças confortáveis e cheias de estilo para crianças de todas as idades.</span>
+            <code>Quero ver opções de Moda infantil</code>
+          </div>
+          <div class="card-spec-item">
+            <b>4. Calçados e acessórios</b>
+            <span>Sandálias, tênis, bolsas e detalhes que completam qualquer produção.</span>
+            <code>Quero ver opções de Calçados e acessórios</code>
+          </div>
+          <div class="card-spec-item">
+            <b>5. Beleza</b>
+            <span>Perfumes, maquiagem e skincare para cuidar de você todos os dias.</span>
+            <code>Quero ver opções de Beleza</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="exec-item">
+        <span class="exec-tag">NLU &amp; Input Livre</span>
+        <h3>4. Comportamento no Chat Aberto</h3>
+        <p>O campo de mensagem na base do celular está ativo. Experimente digitar dúvidas sobre <b>limite</b>, <b>fatura</b>, itens fora de contexto (ex.: <i>geladeiras</i>) ou buscas diretas por categorias de moda e beleza.</p>
+      </div>
+
+      <button type="button" class="reset-btn" onclick="reiniciar()">🔄 Reiniciar Conversa</button>
+
+    </div>
+  </aside>
+
+</div>
+
+<script>
+// Estado e dados mockados do cliente
+var typingTimer = null;
+
+var dadosCliente = {
+  nome: 'Ana',
+  valorLimite: '2.000',
+  validadeLimite: '31/01',
+  valorCashback: '50',
+  validadeCashback: '31/01',
+  chamadaCarrossel: 'Escolha uma categoria abaixo e aproveite para renovar seus looks de verão. ⛱️'
+};
+
+// 5 Categorias Fixas do Carrossel de Janeiro
+var CARDS_CATEGORIAS = [
+  {
+    id: 'feminina',
+    titulo: 'Moda feminina',
+    desc: 'Vestidos, blusas, jeans e novidades para renovar o guarda-roupa.',
+    img: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=500&q=80',
+    ctaLabel: 'Moda feminina',
+    payload: 'Quero ver opções de Moda feminina'
+  },
+  {
+    id: 'masculina',
+    titulo: 'Moda masculina',
+    desc: 'Camisetas, bermudas, camisas e básicos versáteis.',
+    img: 'https://images.unsplash.com/photo-1516826957135-700dedea698c?auto=format&fit=crop&w=500&q=80',
+    ctaLabel: 'Moda masculina',
+    payload: 'Quero ver opções de Moda masculina'
+  },
+  {
+    id: 'infantil',
+    titulo: 'Moda infantil',
+    desc: 'Peças confortáveis e cheias de estilo para crianças de todas as idades.',
+    img: 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=500&q=80',
+    ctaLabel: 'Moda infantil',
+    payload: 'Quero ver opções de Moda infantil'
+  },
+  {
+    id: 'calcados',
+    titulo: 'Calçados e acessórios',
+    desc: 'Sandálias, tênis, bolsas e detalhes que completam qualquer produção.',
+    img: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=500&q=80',
+    ctaLabel: 'Calçados e acessórios',
+    payload: 'Quero ver opções de Calçados e acessórios'
+  },
+  {
+    id: 'beleza',
+    titulo: 'Beleza',
+    desc: 'Perfumes, maquiagem e skincare para cuidar de você todos os dias.',
+    img: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=500&q=80',
+    ctaLabel: 'Beleza',
+    payload: 'Quero ver opções de Beleza'
+  }
+];
+
+// Catálogos simulados no padrão do Assistente de Moda C&A (Shopping Muse)
+var VITRINE_MUSE = {
+  feminina: {
+    header: 'Moda feminina',
+    itens: [
+      {
+        nome: 'vestido midi feminino de linho com fenda areia',
+        precoDe: 'R$ 199,99',
+        precoPor: 'R$ 179,99',
+        tamanhos: 'P, M, G, GG',
+        img: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'conjunto feminino alfaiataria colete e short off-white',
+        precoDe: 'R$ 259,99',
+        precoPor: 'R$ 229,99',
+        tamanhos: '36, 38, 40, 42',
+        img: 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'calça wide leg feminina jeans lavagem clara',
+        precoDe: 'R$ 169,99',
+        precoPor: 'R$ 149,99',
+        tamanhos: '38, 40, 42, 44',
+        img: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=400&q=80'
+      }
+    ]
+  },
+  masculina: {
+    header: 'Moda masculina',
+    itens: [
+      {
+        nome: 'camisa masculina manga curta linho off-white',
+        precoDe: 'R$ 149,99',
+        precoPor: 'R$ 129,99',
+        tamanhos: 'P, M, G, GG',
+        img: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'camiseta masculina básica algodão peruano preta',
+        precoDe: 'R$ 79,99',
+        precoPor: 'R$ 59,99',
+        tamanhos: 'P, M, G, GG',
+        img: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'bermuda masculina sarja chino bege',
+        precoDe: 'R$ 129,99',
+        precoPor: 'R$ 109,99',
+        tamanhos: '38, 40, 42, 44',
+        img: 'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?auto=format&fit=crop&w=400&q=80'
+      }
+    ]
+  },
+  infantil: {
+    header: 'Moda infantil',
+    itens: [
+      {
+        nome: 'conjunto infantil camiseta e bermuda algodão verão',
+        precoDe: 'R$ 99,99',
+        precoPor: 'R$ 79,99',
+        tamanhos: '4, 6, 8, 10',
+        img: 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'vestido infantil estampado com babados leve',
+        precoDe: 'R$ 89,99',
+        precoPor: 'R$ 69,99',
+        tamanhos: '2, 4, 6, 8',
+        img: 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'camiseta infantil listrada manga curta unissex',
+        precoDe: 'R$ 59,99',
+        precoPor: 'R$ 49,99',
+        tamanhos: '4, 6, 8, 10, 12',
+        img: 'https://images.unsplash.com/photo-1503919545889-aef636e10ad4?auto=format&fit=crop&w=400&q=80'
+      }
+    ]
+  },
+  calcados: {
+    header: 'Calçados e acessórios',
+    itens: [
+      {
+        nome: 'sandália feminina tira fina metalizada dourada',
+        precoDe: 'R$ 159,99',
+        precoPor: 'R$ 139,99',
+        tamanhos: '35, 36, 37, 38',
+        img: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'bolsa feminina tiracolo texturizada caramelo',
+        precoDe: 'R$ 149,99',
+        precoPor: 'R$ 129,99',
+        tamanhos: 'Único',
+        img: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'tênis casual unissex branco sola reta',
+        precoDe: 'R$ 189,99',
+        precoPor: 'R$ 159,99',
+        tamanhos: '36, 37, 38, 39, 40',
+        img: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=400&q=80'
+      }
+    ]
+  },
+  beleza: {
+    header: 'Beleza',
+    itens: [
+      {
+        nome: 'sérum facial hidratante com vitamina C 30ml',
+        precoDe: 'R$ 99,99',
+        precoPor: 'R$ 79,99',
+        tamanhos: '30ml',
+        img: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'paleta de sombras tons neutros e cintilantes',
+        precoDe: 'R$ 89,99',
+        precoPor: 'R$ 69,99',
+        tamanhos: 'Único',
+        img: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'perfume feminino floral amadeirado eau de parfum 50ml',
+        precoDe: 'R$ 149,99',
+        precoPor: 'R$ 119,99',
+        tamanhos: '50ml',
+        img: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80'
+      }
+    ]
+  },
+  mais_pecas: {
+    header: 'Mais Peças no Mesmo Estilo',
+    itens: [
+      {
+        nome: 'vestido evasê feminino linho natural',
+        precoDe: 'R$ 189,99',
+        precoPor: 'R$ 169,99',
+        tamanhos: 'P, M, G',
+        img: 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'macacão pantacourt feminino leve off-white',
+        precoDe: 'R$ 199,99',
+        precoPor: 'R$ 179,99',
+        tamanhos: '38, 40, 42',
+        img: 'https://images.unsplash.com/photo-1581044777550-4cfa60707c03?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        nome: 'saia midi feminina plissada champagne',
+        precoDe: 'R$ 169,99',
+        precoPor: 'R$ 149,99',
+        tamanhos: 'P, M, G, GG',
+        img: 'https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=400&q=80'
+      }
+    ]
+  }
+};
+
+/* ================= INDICADOR DE DIGITANDO ================= */
+function simularDigitando(anchor, callback) {
+  if (typingTimer) {
+    clearTimeout(typingTimer);
+    typingTimer = null;
+  }
+  var oldTyping = document.getElementById('waTypingIndicator');
+  if (oldTyping) oldTyping.remove();
+
+  var sub = document.getElementById('waSubtitle');
+  if (sub) {
+    sub.textContent = 'digitando...';
+    sub.classList.add('typing-status');
+  }
+
+  var typingDiv = document.createElement('div');
+  typingDiv.className = 'row in';
+  typingDiv.id = 'waTypingIndicator';
+  typingDiv.innerHTML =
+    '<div class="bub typing-bub">' +
+      '<span class="typing-dot"></span>' +
+      '<span class="typing-dot"></span>' +
+      '<span class="typing-dot"></span>' +
+    '</div>';
+  anchor.appendChild(typingDiv);
+  scrollToBottom();
+
+  typingTimer = setTimeout(function() {
+    var el = document.getElementById('waTypingIndicator');
+    if (el) el.remove();
+    if (sub) {
+      sub.textContent = 'Conta comercial oficial';
+      sub.classList.remove('typing-status');
+    }
+    typingTimer = null;
+    callback();
+    scrollToBottom();
+  }, 850);
+}
+
+/* ================= INICIALIZAÇÃO E REINÍCIO ================= */
+function reiniciar() {
+  if (typingTimer) {
+    clearTimeout(typingTimer);
+    typingTimer = null;
+  }
+  var sub = document.getElementById('waSubtitle');
+  if (sub) {
+    sub.textContent = 'Conta comercial oficial';
+    sub.classList.remove('typing-status');
+  }
+
+  var input = document.getElementById('waNativeInput');
+  if (input) input.value = '';
+
+  var chat = document.getElementById('chat');
+  if (!chat) return;
+
+  var cardsHtml = '';
+  for (var i = 0; i < CARDS_CATEGORIAS.length; i++) {
+    var c = CARDS_CATEGORIAS[i];
+    cardsHtml +=
+      '<div class="carousel-card">' +
+        '<div class="carousel-card-img-wrap">' +
+          '<img src="' + c.img + '" alt="' + c.titulo + '" onerror="this.src=\'https://placehold.co/400x240/EDEDEB/0A0A0A?text=' + encodeURIComponent(c.titulo) + '\'">' +
+        '</div>' +
+        '<div class="carousel-card-body">' +
+          '<div>' +
+            '<div class="carousel-card-title">' + c.titulo + '</div>' +
+            '<div class="carousel-card-desc">' + c.desc + '</div>' +
+          '</div>' +
+          '<button type="button" onclick="selecionarCategoria(' + i + ')">' + c.ctaLabel + '</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  chat.innerHTML =
+    '<div class="day">Hoje</div>' +
+    '<div class="row in">' +
+      '<div class="bub">' +
+        '<p>Oi, <span class="dyn-var">' + dadosCliente.nome + '</span>!</p>' +
+        '<p>Tenho uma novidade para você: seu <b>limite disponível no C&amp;A Pay</b> aumentou temporariamente para <b>R$ <span class="dyn-var">' + dadosCliente.valorLimite + '</span></b> e você pode aproveitar até <b><span class="dyn-var">' + dadosCliente.validadeLimite + '</span></b>. 🎉</p>' +
+        '<p>E tem mais! Pagando com C&amp;A Pay, você tem:<br>' +
+          '💳 <i>parcelamento em até 5x sem juros</i><br>' +
+          '💰 <i>10% de cashback em todas as compras</i><br>' +
+          '😍 <i>R$ <span class="dyn-var">' + dadosCliente.valorCashback + '</span> de cashback para usar até <span class="dyn-var">' + dadosCliente.validadeCashback + '</span></i>' +
+        '</p>' +
+        '<p><span class="dyn-var">' + dadosCliente.chamadaCarrossel + '</span></p>' +
+        '<span class="meta">19:00</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="carousel-container" id="carrosselInicial">' +
+      cardsHtml +
+    '</div>' +
+    '<div id="flowAnchor"></div>';
+
+  chat.scrollTop = 0;
+}
+
+/* ================= CLIQUE NOS CARDS DO CARROSSEL ================= */
+function selecionarCategoria(index) {
+  var cat = CARDS_CATEGORIAS[index];
+  if (!cat) return;
+  exibirVitrineMuse(cat.ctaLabel, cat.payload, cat.id, '19:01');
+}
+
+/* ================= ENVIO PELO CAMPO DE MENSAGEM ================= */
+function enviarMensagemCelular() {
+  var campo = document.getElementById('waNativeInput');
+  if (!campo) return;
+  var texto = campo.value.trim();
+  if (!texto) return;
+  campo.value = '';
+  processarInputLivre(texto);
+}
+
+function processarInputLivre(texto) {
+  var lower = texto.toLowerCase();
+
+  if (lower.indexOf('geladeira') !== -1 || lower.indexOf('eletro') !== -1 || lower.indexOf('fogão') !== -1 || lower.indexOf('tv') !== -1) {
+    exibirRespostaBot(
+      texto,
+      '<p>Entendi! No momento, a C&amp;A trabalha com <b>moda feminina, masculina, infantil, calçados e acessórios, e beleza</b>. Não temos eletrodomésticos. Posso te ajudar com alguma peça dessas categorias?</p>',
+      '19:03'
+    );
+    return;
+  }
+
+  if (lower.indexOf('limite') !== -1) {
+    exibirRespostaBot(
+      texto,
+      '<p>Seu limite temporário de <b>R$ ' + dadosCliente.valorLimite + '</b> no C&amp;A Pay está disponível até <b>' + dadosCliente.validadeLimite + '</b>! Para conferir mais detalhes e movimentações, acesse o app ou site do C&amp;A Pay e faça login com seus dados. 😊</p>',
+      '19:03'
+    );
+    return;
+  }
+
+  if (lower.indexOf('fatura') !== -1 || lower.indexOf('boleto') !== -1) {
+    exibirRespostaBot(
+      texto,
+      '<p>Para acessar sua fatura do C&amp;A Pay, entre no app ou site do C&amp;A Pay, faça login e vá até a área de faturas. Lá você pode visualizar, baixar ou pagar sua fatura. ✨</p>',
+      '19:03'
+    );
+    return;
+  }
+
+  if (lower.indexOf('cashback') !== -1) {
+    exibirRespostaBot(
+      texto,
+      '<p>Você tem <b>R$ ' + dadosCliente.valorCashback + ' de cashback</b> para usar até <b>' + dadosCliente.validadeCashback + '</b>, além de 10% de cashback em todas as compras pagando com C&amp;A Pay! 😍 Que tal escolher uma categoria para aproveitar?</p>',
+      '19:03'
+    );
+    return;
+  }
+
+  // Busca por categoria de moda/beleza
+  var chave = 'feminina';
+  if (lower.indexOf('masculin') !== -1 || lower.indexOf('camisa') !== -1 || lower.indexOf('bermuda') !== -1) {
+    chave = 'masculina';
+  } else if (lower.indexOf('infantil') !== -1 || lower.indexOf('criança') !== -1 || lower.indexOf('kids') !== -1) {
+    chave = 'infantil';
+  } else if (lower.indexOf('calçado') !== -1 || lower.indexOf('calcado') !== -1 || lower.indexOf('sandália') !== -1 || lower.indexOf('sandalia') !== -1 || lower.indexOf('tênis') !== -1 || lower.indexOf('tenis') !== -1 || lower.indexOf('bolsa') !== -1 || lower.indexOf('acessório') !== -1) {
+    chave = 'calcados';
+  } else if (lower.indexOf('beleza') !== -1 || lower.indexOf('perfume') !== -1 || lower.indexOf('maquiagem') !== -1 || lower.indexOf('skincare') !== -1 || lower.indexOf('sérum') !== -1) {
+    chave = 'beleza';
+  }
+
+  exibirVitrineMuse(texto, texto, chave, '19:03');
+}
+
+function exibirRespostaBot(msgUsuario, htmlResposta, hora) {
+  var anchor = document.getElementById('anchorVitrine') || document.getElementById('flowAnchor');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">' + escapeHtml(msgUsuario) + '<span class="meta">' + hora + ' <span class="ticks">✓✓</span></span></div></div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          htmlResposta +
+          '<span class="meta">' + hora + '</span>' +
+        '</div>' +
+      '</div>';
+  });
+}
+
+/* ================= VITRINE SHOPPING MUSE ================= */
+function exibirVitrineMuse(mensagemUsuario, payloadEnviado, categoriaKey, hora) {
+  var anchor = document.getElementById('anchorVitrine') || document.getElementById('flowAnchor');
+  if (!anchor) return;
+  var h = hora || '19:01';
+
+  var catalogo = VITRINE_MUSE[categoriaKey] || VITRINE_MUSE.feminina;
+  var produtosHtml = '';
+
+  for (var i = 0; i < catalogo.itens.length; i++) {
+    var p = catalogo.itens[i];
+    var nomeEscapado = p.nome.replace(/'/g, "\\'");
+    produtosHtml +=
+      '<div class="muse-product-card">' +
+        '<img src="' + p.img + '" alt="' + p.nome + '" onerror="this.src=\'https://placehold.co/400x280/F3F4F6/111B21?text=Produto+C%26A\'">' +
+        '<div class="muse-product-body">' +
+          '<div>' +
+            '<div class="muse-copy-line">Que tal? ✨ <b>' + p.nome + '</b></div>' +
+            '<div class="muse-price-line"><del>' + p.precoDe + '</del> <b>' + p.precoPor + '</b></div>' +
+            '<div class="muse-size-line">Tamanhos disponíveis: ' + p.tamanhos + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="muse-card-buttons">' +
+          '<button type="button" class="muse-card-btn" onclick="adicionarSacola(\'' + nomeEscapado + '\')">↩ Adicionar à sacola</button>' +
+          '<a href="https://www.cea.com.br" target="_blank" rel="noopener" class="muse-card-btn" onclick="event.preventDefault(); verDetalhesProduto(\'' + nomeEscapado + '\')">↩ Detalhes do produto</a>' +
+        '</div>' +
+      '</div>';
+  }
+
+  // Card final "Quer mais sugestões?"
+  produtosHtml +=
+    '<div class="muse-more-card">' +
+      '<div class="muse-more-banner">✨</div>' +
+      '<div class="muse-more-body">' +
+        '<div class="muse-more-title">Quer mais sugestões?</div>' +
+        '<div class="muse-more-desc">Posso te mostrar mais peças no mesmo estilo ou procurar outro!</div>' +
+      '</div>' +
+      '<div class="muse-card-buttons">' +
+        '<button type="button" class="muse-card-btn" onclick="sugerirMaisPecas()">↩ Sugerir mais peças</button>' +
+        '<button type="button" class="muse-card-btn" onclick="sugerirOutroEstilo()">↩ Sugerir outro estilo</button>' +
+      '</div>' +
+    '</div>';
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">' + escapeHtml(mensagemUsuario) + '<span class="meta">' + h + ' <span class="ticks">✓✓</span></span></div></div>' +
+    '<div class="muse-transition">' +
+      '<div class="trans-header">✨ C&amp;A - Assistente de moda (Shopping Muse)</div>' +
+      '<span class="trans-payload">Payload: ' + escapeHtml(payloadEnviado) + '</span>' +
+    '</div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>Só um segundinho...</p>' +
+          '<p>Estou localizando as opções disponíveis.</p>' +
+          '<span class="meta">' + h + '</span>' +
+        '</div>' +
+      '</div>';
+
+    setTimeout(function() {
+      simularDigitando(anchor, function() {
+        anchor.innerHTML +=
+          '<div class="muse-vitrine-header">' +
+            '<span>' + catalogo.header + '</span>' +
+            '<span class="meta">' + h + '</span>' +
+          '</div>' +
+          '<div class="carousel-container">' + produtosHtml + '</div>' +
+          '<div id="anchorVitrine"></div>';
+      });
+    }, 350);
+  });
+}
+
+function adicionarSacola(nomeProduto) {
+  var anchor = document.getElementById('anchorVitrine') || document.getElementById('flowAnchor');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">Adicionar à sacola<span class="meta">19:03 <span class="ticks">✓✓</span></span></div></div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>Adicionei <b>' + escapeHtml(nomeProduto) + '</b> à sua sacola! 🛍️✨</p>' +
+          '<p>Você pode continuar explorando mais peças ou finalizar sua compra no site C&amp;A aproveitando seu limite de <b>R$ ' + dadosCliente.valorLimite + '</b> em até 5x sem juros.</p>' +
+          '<span class="meta">19:03</span>' +
+        '</div>' +
+      '</div>';
+  });
+}
+
+function verDetalhesProduto(nomeProduto) {
+  var anchor = document.getElementById('anchorVitrine') || document.getElementById('flowAnchor');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">Detalhes do produto<span class="meta">19:03 <span class="ticks">✓✓</span></span></div></div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="muse-transition" style="background:#ECFDF5; border-left-color:#059669; color:#065F46;">' +
+        '<div class="trans-header">🔗 Redirecionamento para PDP C&amp;A</div>' +
+        '<span class="trans-payload" style="background:#D1FAE5; color:#064E3B;">Produto aberto: "' + escapeHtml(nomeProduto) + '"</span>' +
+      '</div>';
+  });
+}
+
+function sugerirMaisPecas() {
+  exibirVitrineMuse('Sugerir mais peças', 'Quero ver mais opções no mesmo estilo', 'mais_pecas', '19:04');
+}
+
+function sugerirOutroEstilo() {
+  var anchor = document.getElementById('anchorVitrine') || document.getElementById('flowAnchor');
+  if (!anchor) return;
+
+  anchor.innerHTML +=
+    '<div class="row out"><div class="bub">Sugerir outro estilo<span class="meta">19:04 <span class="ticks">✓✓</span></span></div></div>';
+
+  simularDigitando(anchor, function() {
+    anchor.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>Claro! Me conta qual outro estilo, peça ou ocasião você quer explorar agora que eu busco novas opções para você! ✨</p>' +
+          '<span class="meta">19:04</span>' +
+        '</div>' +
+      '</div>';
+  });
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function scrollToBottom() {
+  setTimeout(function() {
+    var chat = document.getElementById('chat');
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  }, 60);
+}
+
+window.onload = function() {
+  reiniciar();
+};
+</script>
+
+</body>
+</html>
