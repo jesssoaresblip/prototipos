@@ -1,0 +1,2863 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C&amp;A | Simulador de Jornadas — Contato Inteligente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #EDEDEB;
+  --panel: #FFFFFF;
+  --ink: #0A0A0A;
+  --muted: #666666;
+  --line: #D8D8D6;
+  --soft: #F6F6F5;
+  --wa-dark: #075E54;
+  --wa-teal: #008069;
+  --wa-bg: #EFEAE2;
+  --wa-out: #D9FDD3;
+  --wa-quote: #F0F2F5;
+  --cea-blue: #002B49;
+  --ui-font: "Figtree", system-ui, -apple-system, sans-serif;
+  --wa-font: "Instrument Sans", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-size: 13.5px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+button { cursor: pointer; font-family: inherit; }
+
+/* Topbar */
+.topbar {
+  background: #0A0A0A;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  min-height: 58px;
+  border-bottom: 1px solid #222;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand b { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+.brand span {
+  font-size: 13px;
+  color: #A8A8A8;
+  border-left: 1px solid #333;
+  padding-left: 12px;
+  margin-left: 4px;
+}
+.status-badge {
+  background: #1E1E1E;
+  border: 1px solid #383838;
+  color: #E8E8E8;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.status-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #25D366;
+  display: inline-block;
+}
+
+/* Grid Principal */
+.bench {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 340px minmax(390px, 1fr) 390px;
+  gap: 16px;
+  padding: 16px;
+  min-height: 0;
+}
+@media (max-width: 1180px) {
+  .bench { grid-template-columns: 1fr; }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  font-family: var(--ui-font);
+}
+.panel-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #FAF9F8;
+}
+.panel-head h2 { margin: 0; font-size: 14px; font-weight: 700; color: #111; }
+.panel-head p { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; }
+.panel-body { overflow-y: auto; padding: 14px 16px; flex: 1; }
+
+/* Navegação Lateral de Skills (com colapso) */
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  margin: 0 0 8px;
+  display: block;
+}
+.skill-nav { display: flex; flex-direction: column; gap: 10px; }
+.skill-group { display: flex; flex-direction: column; }
+.skill-card {
+  width: 100%;
+  text-align: left;
+  background: var(--soft);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 13px;
+  transition: all 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.skill-card:hover { background: #EFEFED; border-color: #B8B8B4; }
+.skill-card.active {
+  background: #0A0A0A;
+  border-color: #0A0A0A;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+.skill-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.skill-title { font-size: 13.5px; font-weight: 700; color: #111; }
+.skill-card.active .skill-title { color: #FFFFFF; }
+.skill-status { font-size: 10.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.skill-card.active .skill-status { color: #A3E635; }
+.skill-desc { font-size: 11.2px; color: #6B7280; line-height: 1.35; }
+.skill-card.active .skill-desc { color: #A8B3C2; }
+
+/* Submenu colapsável de Caminhos Felizes */
+.submenu {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+}
+.submenu.open { display: flex; }
+.submenu-btn {
+  width: 100%;
+  text-align: left;
+  background: #FFFFFF;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 11px;
+  transition: 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.submenu-btn:hover { background: #F6F6F5; border-color: #B8B8B4; }
+.submenu-btn.active {
+  background: var(--cea-blue);
+  border-color: var(--cea-blue);
+  color: #FFFFFF;
+}
+.submenu-btn b { font-size: 12px; font-weight: 600; display: block; color: #111827; }
+.submenu-btn span { font-size: 10.5px; color: #4B5563; line-height: 1.25; display: block; }
+.submenu-btn.active b { color: #FFFFFF; }
+.submenu-btn.active span { color: #E2E8F0; }
+
+.reset-btn {
+  width: 100%;
+  background: #FFFFFF;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 12.5px;
+  margin-top: 16px;
+  transition: 0.15s;
+}
+.reset-btn:hover { background: #EFEFEF; }
+
+/* Simulador WhatsApp Central */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+.phone {
+  width: 382px;
+  height: 780px;
+  background: #14171A;
+  border-radius: 40px;
+  padding: 10px;
+  box-shadow: 0 24px 48px rgba(0,0,0,0.34), inset 0 0 0 2px #2B3036;
+  position: relative;
+}
+.phone-notch {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  background: #0A0C0E;
+  border-radius: 50%;
+  z-index: 20;
+  box-shadow: inset 0 0 2px rgba(255,255,255,0.2);
+}
+.screen {
+  background: var(--wa-bg);
+  border-radius: 30px;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--wa-font);
+  position: relative;
+}
+
+/* Barra de Status */
+.status {
+  height: 26px;
+  background: var(--wa-dark);
+  color: #FFFFFF;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 16px 0;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.status-left, .status-right { display: flex; align-items: center; gap: 5px; }
+.status-right { font-size: 10px; }
+
+/* Cabeçalho WhatsApp */
+.wa-head {
+  background: var(--wa-dark);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 8px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.18);
+  z-index: 5;
+  flex-shrink: 0;
+}
+.wa-head-left { display: flex; align-items: center; gap: 8px; }
+.wa-back { font-size: 16px; color: #FFFFFF; opacity: 0.95; padding-right: 2px; }
+.wa-head .av {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #0A0A0A;
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 11px;
+  border: 1px solid rgba(255,255,255,0.25);
+}
+.wa-head .who b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  line-height: 1.2;
+}
+.verified-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #25D366;
+  color: #075E54;
+  font-size: 9px;
+  font-weight: 900;
+}
+.wa-head .who span { font-size: 10.5px; opacity: 0.85; display: block; }
+.wa-head .who span.typing-status { color: #A3E635; font-weight: 600; opacity: 1; }
+.wa-head-actions { display: flex; align-items: center; gap: 12px; font-size: 15px; opacity: 0.9; padding-right: 4px; }
+
+/* Área de Mensagens */
+.chat {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 10px 14px;
+  background-image: radial-gradient(rgba(7,94,84,0.06) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.day {
+  margin: 4px auto 2px;
+  background: #FFFFFF;
+  color: #54656F;
+  font-size: 10.5px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  width: max-content;
+  box-shadow: 0 1px 0.5px rgba(0,0,0,0.12);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.row { display: flex; margin: 1px 0; width: 100%; flex-shrink: 0; }
+.row.in { justify-content: flex-start; }
+.row.out { justify-content: flex-end; }
+
+/* Card explicativo interno para skills técnicas (ex.: Cascata) */
+.sys-card {
+  background: #FFFFFF;
+  border: 1px solid #D8D8D6;
+  border-left: 3px solid var(--cea-blue);
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 11.6px;
+  color: #1F2937;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  line-height: 1.38;
+  flex-shrink: 0;
+}
+.sys-card b { color: var(--cea-blue); display: block; margin-bottom: 4px; font-size: 12px; }
+.sys-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 0;
+  border-bottom: 1px dashed #E5E7EB;
+}
+.sys-step:last-child { border-bottom: none; }
+.pill-on, .pill-off {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.pill-on { background: #E6F4EA; color: #137333; }
+.pill-off { background: #F3F4F6; color: #6B7280; }
+
+.bub {
+  max-width: 88%;
+  padding: 7px 9px;
+  border-radius: 8px;
+  font-size: 12.7px;
+  line-height: 1.38;
+  color: #111B21;
+  background: #FFFFFF;
+  box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+  position: relative;
+  word-wrap: break-word;
+}
+.row.in .bub { border-top-left-radius: 2px; }
+.row.out .bub { background: var(--wa-out); border-top-right-radius: 2px; }
+.bub p { margin: 0 0 6px 0; }
+.bub p:last-of-type { margin-bottom: 0; }
+.bub a.wa-link {
+  color: #027EB5;
+  text-decoration: none;
+  word-break: break-all;
+}
+.bub a.wa-link:hover { text-decoration: underline; }
+.bub.img-only {
+  padding: 4px;
+  max-width: 72%;
+}
+.bub.img-only img {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+.bub.img-only .meta {
+  position: absolute;
+  bottom: 9px;
+  right: 10px;
+  background: rgba(0,0,0,0.45);
+  color: #FFFFFF;
+  padding: 1px 5px;
+  border-radius: 8px;
+  margin: 0;
+  font-size: 9.5px;
+}
+.bub.img-only .meta .ticks { color: #53BDEB; }
+
+/* Card Nativo de Localização (Mapa WhatsApp) */
+.wa-loc-bub {
+  padding: 4px;
+  width: 242px;
+  max-width: 85%;
+}
+.wa-loc-map {
+  height: 118px;
+  border-radius: 6px;
+  background:
+    linear-gradient(115deg, transparent 34%, rgba(255,255,255,0.85) 34%, rgba(255,255,255,0.85) 38%, transparent 38%),
+    linear-gradient(25deg, transparent 58%, rgba(255,255,255,0.8) 58%, rgba(255,255,255,0.8) 62%, transparent 62%),
+    linear-gradient(160deg, transparent 20%, rgba(255,255,255,0.65) 20%, rgba(255,255,255,0.65) 23%, transparent 23%),
+    linear-gradient(135deg, #D9EAD3 0%, #E8ECEF 52%, #CFE2F3 100%);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.wa-loc-pin {
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 0;
+  background: #EA4335;
+  transform: rotate(-45deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.28);
+  margin-bottom: 10px;
+}
+.wa-loc-pin::after {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #FFFFFF;
+}
+.wa-loc-caption {
+  padding: 6px 5px 3px;
+  font-size: 11.6px;
+  color: #111B21;
+  line-height: 1.32;
+}
+.wa-loc-caption strong {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 1px;
+}
+.wa-loc-caption span {
+  color: #667781;
+  font-size: 10.8px;
+}
+
+.wa-quote {
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-left: 3px solid #B6C0C6;
+  color: #54656F;
+  font-size: 11.4px;
+  line-height: 1.34;
+  background: rgba(0,0,0,0.03);
+  border-radius: 2px 4px 4px 2px;
+}
+.meta {
+  float: right;
+  margin: 4px 0 -2px 8px;
+  font-size: 10px;
+  color: #667781;
+  white-space: nowrap;
+}
+.meta .ticks { color: #53BDEB; font-weight: 700; margin-left: 2px; }
+
+/* Botões Nativos Quick Reply & Lista & CTA URL */
+.wa-quick-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 88%;
+  flex-shrink: 0;
+  margin-top: -4px;
+}
+.wa-quick-btn {
+  border: 0;
+  background: #FFFFFF;
+  color: var(--wa-teal);
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  width: 100%;
+  box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s;
+}
+.wa-quick-btn:hover { background: #F5F7F6; }
+.wa-quick-btn:disabled { opacity: 0.6; cursor: default; }
+
+.wa-inline-action {
+  margin-top: 7px;
+  border-top: 1px solid #E9EDEF;
+  padding-top: 8px;
+  padding-bottom: 2px;
+  text-align: center;
+}
+.wa-inline-action button,
+.wa-inline-action a {
+  border: 0;
+  background: transparent;
+  color: var(--wa-teal);
+  font-weight: 600;
+  font-size: 12.8px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  padding: 2px 0;
+}
+.wa-inline-action button:disabled { opacity: 0.55; cursor: default; }
+
+/* Bolha de Áudio Nativa WhatsApp */
+.wa-audio-bub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 220px;
+  padding: 8px 10px 16px;
+}
+.wa-audio-play {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #54656F;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex-shrink: 0;
+}
+.wa-audio-wave {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+}
+.wa-audio-wave i {
+  display: block;
+  width: 2.5px;
+  border-radius: 2px;
+  background: #8696A0;
+}
+.wa-audio-wave i.played { background: #53BDEB; }
+.wa-audio-time {
+  position: absolute;
+  bottom: 4px;
+  left: 46px;
+  font-size: 10px;
+  color: #667781;
+}
+.wa-audio-bub .meta {
+  position: absolute;
+  bottom: 4px;
+  right: 8px;
+  margin: 0;
+}
+
+/* Bolha de Digitando */
+.typing-bub {
+  padding: 10px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+}
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8696A0;
+  animation: waTyping 1.2s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes waTyping {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Carrossel Nativo WhatsApp */
+.carousel-header-bub { margin-bottom: -4px; }
+.carousel-container {
+  width: 100%;
+  flex-shrink: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 8px;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  scrollbar-width: thin;
+}
+.carousel-card {
+  flex: 0 0 218px;
+  background: #FFFFFF;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 1.5px rgba(0,0,0,0.15);
+  display: flex;
+  flex-direction: column;
+}
+.carousel-card img {
+  width: 100%;
+  height: 124px;
+  object-fit: cover;
+  display: block;
+  background: #E9EDEF;
+  flex-shrink: 0;
+}
+.carousel-card-body {
+  padding: 8px 10px 8px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+.carousel-card-text {
+  font-size: 12px;
+  color: #111B21;
+  line-height: 1.35;
+}
+.carousel-card-text strong { display: inline; font-weight: 700; }
+.carousel-card-text .price { margin-top: 6px; font-weight: 700; color: #111B21; }
+.carousel-card-text .price.compact { margin-top: 2px; }
+.carousel-card-text .price del { color: #667781; font-weight: 400; margin-right: 4px; }
+.carousel-card-text .sizes { margin-top: 6px; font-size: 11.2px; color: #3B4A54; }
+.carousel-card-text .sizes.compact { margin-top: 2px; }
+.carousel-card-actions { display: flex; flex-direction: column; flex-shrink: 0; }
+.carousel-card-btn {
+  border: 0;
+  border-top: 1px solid #E9EDEF;
+  background: #FFFFFF;
+  color: var(--wa-teal);
+  font-weight: 600;
+  font-size: 12.2px;
+  padding: 8.5px 8px;
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.15s;
+}
+.carousel-card-btn:hover { background: #F5F7F6; }
+.carousel-card-btn:disabled { opacity: 0.6; cursor: default; }
+
+/* Card "Quer mais sugestões?" */
+.more-banner {
+  height: 124px;
+  background: linear-gradient(135deg, #4F46E5 0%, #3B82F6 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255,255,255,0.92);
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+/* Bottom Sheet Nativo WhatsApp (Listas de Tamanhos e Lojas) */
+.wa-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.42);
+  z-index: 30;
+  display: none;
+  align-items: flex-end;
+}
+.wa-sheet-backdrop.open { display: flex; }
+.wa-sheet {
+  width: 100%;
+  background: #FFFFFF;
+  border-radius: 18px 18px 0 0;
+  overflow: hidden;
+  max-height: 76%;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 -6px 24px rgba(0,0,0,0.22);
+}
+.wa-sheet-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid #E9EDEF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 14px;
+  color: #111B21;
+}
+.wa-sheet-close {
+  border: 0;
+  background: transparent;
+  font-size: 18px;
+  color: #54656F;
+  padding: 0 4px;
+}
+.wa-sheet-body { overflow-y: auto; padding: 6px 0 10px; }
+.wa-sheet-sec {
+  padding: 8px 16px 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--wa-teal);
+}
+.wa-sheet-row {
+  width: 100%;
+  border: 0;
+  background: #FFFFFF;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  border-bottom: 1px solid #F3F4F6;
+}
+.wa-sheet-row:hover { background: #F5F7F6; }
+.wa-sheet-row b { font-size: 13px; color: #111B21; display: block; font-weight: 600; }
+.wa-sheet-row span { font-size: 11px; color: #667781; display: block; margin-top: 1px; line-height: 1.3; }
+.wa-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #8696A0;
+  flex-shrink: 0;
+}
+
+/* Rodapé Nativo WhatsApp */
+.wa-footer-wrap {
+  background: var(--wa-bg);
+  padding: 4px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 10;
+  flex-shrink: 0;
+}
+.wa-composer-row { display: flex; align-items: flex-end; gap: 6px; }
+.wa-input-pill {
+  flex: 1;
+  background: #FFFFFF;
+  border-radius: 22px;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+  min-height: 40px;
+}
+.wa-emoji-icon { font-size: 16px; color: #667781; line-height: 1; user-select: none; }
+.wa-input-pill input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 12.5px;
+  color: #111B21;
+  font-family: inherit;
+  min-width: 0;
+}
+.wa-input-pill input::placeholder { color: #8696A0; }
+.wa-send-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--wa-teal);
+  color: #FFFFFF;
+  border: none;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  flex-shrink: 0;
+}
+.wa-send-circle:hover { background: #006b57; }
+
+.android-nav {
+  height: 22px;
+  background: #0B141A;
+  color: #8696A0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  font-size: 12px;
+  padding: 0 28px;
+  flex-shrink: 0;
+}
+.android-nav span { opacity: 0.75; }
+
+/* Painel Direito: Descrição Executiva */
+.exec-item {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+.exec-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.exec-item h3 { margin: 0 0 4px 0; font-size: 13px; font-weight: 700; color: var(--cea-blue); }
+.exec-item p, .exec-item li { margin: 0; font-size: 12px; color: #3F3F46; line-height: 1.48; }
+.exec-item ul, .exec-item ol { margin: 6px 0 0; padding-left: 17px; display: flex; flex-direction: column; gap: 4px; }
+.exec-tag {
+  display: inline-block;
+  background: #E9ECEF;
+  color: #374151;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+.exec-tag.green { background: #E6F4EA; color: #137333; }
+.exec-tag.blue { background: #E0F2FE; color: #0369A1; }
+.exec-tag.amber { background: #FEF3C7; color: #92400E; }
+.exec-tag.red { background: #FEE2E2; color: #991B1B; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <b>C&amp;A</b>
+    <span>Simulador de Jornadas · Contato Inteligente</span>
+  </div>
+  <div class="status-badge"><i></i> Visão Executiva · Caminho Feliz</div>
+</header>
+
+<div class="bench">
+  <!-- Painel Esquerdo: Skills (com submenu colapsável) -->
+  <aside class="panel">
+    <div class="panel-head">
+      <h2>Skills do Contato Inteligente</h2>
+      <p>Selecione uma skill para expandir seus caminhos:</p>
+    </div>
+    <div class="panel-body">
+      <span class="section-label">Jornadas disponíveis</span>
+      <div class="skill-nav">
+
+        <!-- Skill 1: Onboarding (ativa por padrão) -->
+        <div class="skill-group">
+          <button type="button" class="skill-card active" id="skill-onboarding" onclick="selecionarSkill('onboarding')">
+            <div class="skill-card-top">
+              <span class="skill-title">Onboarding</span>
+              <span class="skill-status" id="status-onboarding">● Ativa</span>
+            </div>
+            <span class="skill-desc">Boas-vindas da Personal Shopper, opções iniciais e direcionamento da conversa.</span>
+          </button>
+
+          <div class="submenu open" id="submenu-onboarding">
+            <button type="button" class="submenu-btn active" id="path-onboarding-fluxoA" onclick="selecionarCaminho('onboarding', 'fluxoA')">
+              <b>Fluxo A · Menu Principal</b>
+              <span>Encontrar o look ideal, Dicas para presentear e Buscar por imagem</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-onboarding-fluxoB" onclick="selecionarCaminho('onboarding', 'fluxoB')">
+              <b>Fluxo B · Menu Teste A/B</b>
+              <span>Comprar meu look, Comprar um presente e Comprar com uma foto</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-onboarding-audio" onclick="selecionarCaminho('onboarding', 'audio')">
+              <b>Interação por Áudio</b>
+              <span>A cliente responde com mensagem de voz após receber o menu</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Skill 2: Orquestrador - Mult Agents -->
+        <div class="skill-group">
+          <button type="button" class="skill-card" id="skill-orquestrador" onclick="selecionarSkill('orquestrador')">
+            <div class="skill-card-top">
+              <span class="skill-title">Orquestrador - Mult Agents</span>
+              <span class="skill-status" id="status-orquestrador">Clique para abrir</span>
+            </div>
+            <span class="skill-desc">Roteamento de intenções, busca de produtos (texto e foto), detalhes, sacola, checkout e dúvidas.</span>
+          </button>
+
+          <div class="submenu" id="submenu-orquestrador">
+            <button type="button" class="submenu-btn active" id="path-orquestrador-vitrineA" onclick="selecionarCaminho('orquestrador', 'vitrineA')">
+              <b>Busca de Produtos · Vitrine A (50%)</b>
+              <span>1 carrossel por vez, nome completo e botões “Sugerir mais peças / outro estilo”</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-orquestrador-vitrineB" onclick="selecionarCaminho('orquestrador', 'vitrineB')">
+              <b>Busca de Produtos · Vitrine B (50%)</b>
+              <span>Até 3 carrosséis seguidos, nome em até 45 caracteres e “Ver opções parecidas / outro estilo”</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-orquestrador-buscaImagem" onclick="selecionarCaminho('orquestrador', 'buscaImagem')">
+              <b>Busca por Imagem</b>
+              <span>A cliente envia foto da peça e recebe opções parecidas</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-orquestrador-detalhes" onclick="selecionarCaminho('orquestrador', 'detalhes')">
+              <b>Detalhes do Item</b>
+              <span>Foto isolada, ficha completa da peça e opções de continuidade</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-orquestrador-sacola" onclick="selecionarCaminho('orquestrador', 'sacola')">
+              <b>Sacola e Finalização</b>
+              <span>Escolha de tamanho em lista, resumo da sacola e link de pagamento</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-orquestrador-faq" onclick="selecionarCaminho('orquestrador', 'faq')">
+              <b>Dúvidas Gerais / FAQ &amp; C&amp;A Pay</b>
+              <span>Atendimento de dúvidas sobre trocas, entregas, cupons e pagamentos</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Skill 3: Exibir cupom -->
+        <div class="skill-group">
+          <button type="button" class="skill-card" id="skill-exibircupom" onclick="selecionarSkill('exibircupom')">
+            <div class="skill-card-top">
+              <span class="skill-title">Exibir cupom</span>
+              <span class="skill-status" id="status-exibircupom">Clique para abrir</span>
+            </div>
+            <span class="skill-desc">Consulta e envio dos códigos de cupom disponíveis, com orientação de uso no app ou site.</span>
+          </button>
+        </div>
+
+        <!-- Skill 4: Geolocalização -->
+        <div class="skill-group">
+          <button type="button" class="skill-card" id="skill-geolocalizacao" onclick="selecionarSkill('geolocalizacao')">
+            <div class="skill-card-top">
+              <span class="skill-title">Geolocalização</span>
+              <span class="skill-status" id="status-geolocalizacao">Clique para abrir</span>
+            </div>
+            <span class="skill-desc">Busca de lojas C&amp;A próximas por CEP ou localização compartilhada no WhatsApp.</span>
+          </button>
+
+          <div class="submenu" id="submenu-geolocalizacao">
+            <button type="button" class="submenu-btn active" id="path-geolocalizacao-geoCep" onclick="selecionarCaminho('geolocalizacao', 'geoCep')">
+              <b>Busca por CEP</b>
+              <span>A cliente informa 8 dígitos, escolhe a loja na lista e recebe o mapa</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-geolocalizacao-geoLocation" onclick="selecionarCaminho('geolocalizacao', 'geoLocation')">
+              <b>Busca por Localização Atual</b>
+              <span>A cliente compartilha o pin no WhatsApp, escolhe a loja e recebe o mapa</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Skill 5: Algo mais -->
+        <div class="skill-group">
+          <button type="button" class="skill-card" id="skill-algomais" onclick="selecionarSkill('algomais')">
+            <div class="skill-card-top">
+              <span class="skill-title">Algo mais</span>
+              <span class="skill-status" id="status-algomais">Clique para abrir</span>
+            </div>
+            <span class="skill-desc">Pergunta se a cliente precisa de mais ajuda e direciona para nova busca, pesquisa ou encerramento.</span>
+          </button>
+        </div>
+
+        <!-- Skill 6: Pesquisas -->
+        <div class="skill-group">
+          <button type="button" class="skill-card" id="skill-pesquisas" onclick="selecionarSkill('pesquisas')">
+            <div class="skill-card-top">
+              <span class="skill-title">Pesquisas</span>
+              <span class="skill-status" id="status-pesquisas">Clique para abrir</span>
+            </div>
+            <span class="skill-desc">Envio da pesquisa CSAT via link do Hotjar e agradecimento pós-avaliação.</span>
+          </button>
+
+          <div class="submenu" id="submenu-pesquisas">
+            <button type="button" class="submenu-btn active" id="path-pesquisas-csatHotjar" onclick="selecionarCaminho('pesquisas', 'csatHotjar')">
+              <b>CSAT · Hotjar (Ativa)</b>
+              <span>Convite com botão “Avaliar experiência” e mensagem de encerramento</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-pesquisas-csatAgradece" onclick="selecionarCaminho('pesquisas', 'csatAgradece')">
+              <b>CSAT · Agradecimento</b>
+              <span>Retorno quando a cliente envia avaliação ou feedback</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Skill 7: Cascata (antes de Inatividade) -->
+        <div class="skill-group">
+          <button type="button" class="skill-card" id="skill-cascata" onclick="selecionarSkill('cascata')">
+            <div class="skill-card-top">
+              <span class="skill-title">Cascata</span>
+              <span class="skill-status" id="status-cascata">Clique para abrir</span>
+            </div>
+            <span class="skill-desc">Central de tratamento de exceções, mídias não suportadas, detector de robôs e erros persistentes.</span>
+          </button>
+
+          <div class="submenu" id="submenu-cascata">
+            <button type="button" class="submenu-btn active" id="path-cascata-cascMidia" onclick="selecionarCaminho('cascata', 'cascMidia')">
+              <b>Tratamentos de Mídia (Ativa)</b>
+              <span>Mensagens para figurinha, imagem, vídeo, vídeo no Instagram e áudio</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-cascata-cascBot" onclick="selecionarCaminho('cascata', 'cascBot')">
+              <b>Detector Bot x Bot (Ativa)</b>
+              <span>Verificação humana em 1ª e 2ª ocorrência</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-cascata-cascErro" onclick="selecionarCaminho('cascata', 'cascErro')">
+              <b>Erro Genérico &amp; Persistente</b>
+              <span>Tentativas de recuperação [E.2.0.0] e encerramento [E.9.0.0]</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Skill 8: Inatividade -->
+        <div class="skill-group">
+          <button type="button" class="skill-card" id="skill-inatividade" onclick="selecionarSkill('inatividade')">
+            <div class="skill-card-top">
+              <span class="skill-title">Inatividade</span>
+              <span class="skill-status" id="status-inatividade">Clique para abrir</span>
+            </div>
+            <span class="skill-desc">Retomada de conversas paradas e réguas de carrinho abandonado com cupom.</span>
+          </button>
+
+          <div class="submenu" id="submenu-inatividade">
+            <button type="button" class="submenu-btn active" id="path-inatividade-inatCompra" onclick="selecionarCaminho('inatividade', 'inatCompra')">
+              <b>Inatividade · Compra</b>
+              <span>Quando a cliente para durante o fluxo de compra</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-inatividade-inatGeral" onclick="selecionarCaminho('inatividade', 'inatGeral')">
+              <b>Inatividade · Geral</b>
+              <span>Demais etapas da conversa ou fallback de origem</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-inatividade-inatCampanha" onclick="selecionarCaminho('inatividade', 'inatCampanha')">
+              <b>Inatividade · Campanha Black Friday</b>
+              <span>Regra expirada em 27/11/2026 (ainda presente no JSON)</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-inatividade-inatCarOnboarding" onclick="selecionarCaminho('inatividade', 'inatCarOnboarding')">
+              <b>Carrinho Abandonado · Início</b>
+              <span>Régua de 3 toques com cupom (45 min, 2h e 5h)</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-inatividade-inatCarPesquisa" onclick="selecionarCaminho('inatividade', 'inatCarPesquisa')">
+              <b>Carrinho Abandonado · Pesquisa</b>
+              <span>Régua de 3 toques com carrossel de produtos (30 min, 2h e 4h)</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-inatividade-inatCarSacola" onclick="selecionarCaminho('inatividade', 'inatCarSacola')">
+              <b>Carrinho Abandonado · Sacola</b>
+              <span>Régua de 3 toques focada em fechamento (30 min, 2h e 3h)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Skill 9: Finalização -->
+        <div class="skill-group">
+          <button type="button" class="skill-card" id="skill-finalizacao" onclick="selecionarSkill('finalizacao')">
+            <div class="skill-card-top">
+              <span class="skill-title">Finalização</span>
+              <span class="skill-status" id="status-finalizacao">Clique para abrir</span>
+            </div>
+            <span class="skill-desc">Encerramento cordial da conversa, limpeza de sessão e retorno ao Onboarding.</span>
+          </button>
+
+          <div class="submenu" id="submenu-finalizacao">
+            <button type="button" class="submenu-btn active" id="path-finalizacao-finPadrao" onclick="selecionarCaminho('finalizacao', 'finPadrao')">
+              <b>Finalização · Padrão</b>
+              <span>Vinda de outras skills (ex.: Orquestrador - Mult Agents)</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-finalizacao-finInatNao" onclick="selecionarCaminho('finalizacao', 'finInatNao')">
+              <b>Finalização · Pós-Inatividade (“Não”)</b>
+              <span>Quando a cliente responde “Não” na inatividade</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Skill 10: Notificações Ativas (ÚLTIMA DO MENU) -->
+        <div class="skill-group">
+          <button type="button" class="skill-card" id="skill-notificacoes" onclick="selecionarSkill('notificacoes')">
+            <div class="skill-card-top">
+              <span class="skill-title">Notificações Ativas</span>
+              <span class="skill-status" id="status-notificacoes">Clique para abrir</span>
+            </div>
+            <span class="skill-desc">Templates WABA disparados proativamente e seus blocos receptivos por campanha.</span>
+          </button>
+
+          <div class="submenu" id="submenu-notificacoes">
+            <button type="button" class="submenu-btn active" id="path-notificacoes-naConfirmacaoPagto" onclick="selecionarCaminho('notificacoes', 'naConfirmacaoPagto')">
+              <b>Confirmação de Pagamento</b>
+              <span>[P.1.0.0] · statuspagamento_comprasucesso_01</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-notificacoes-naColecaoJeans" onclick="selecionarCaminho('notificacoes', 'naColecaoJeans')">
+              <b>Nova Coleção Jeans / Lançamento</b>
+              <span>[P.2.0.0] · campanhavendas_novacolecaojeans_01</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-notificacoes-naSemanaJeans" onclick="selecionarCaminho('notificacoes', 'naSemanaJeans')">
+              <b>Campanha Semana Jeans</b>
+              <span>[P.8.0.0] · notificao1semanajeans_06</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-notificacoes-naCarrinhoCupom" onclick="selecionarCaminho('notificacoes', 'naCarrinhoCupom')">
+              <b>Carrinho Abandonado com Cupom</b>
+              <span>[P.9.1.1 → P.9.1.6] · carrinhoabandonado_mar26_04</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-notificacoes-naAniversario" onclick="selecionarCaminho('notificacoes', 'naAniversario')">
+              <b>Feliz Aniversário</b>
+              <span>[P.6.0.0 → P.6.0.1] · campanha_aniversario_01</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-notificacoes-naLimiteTemp" onclick="selecionarCaminho('notificacoes', 'naLimiteTemp')">
+              <b>Limite Temporário · C&amp;A Pay</b>
+              <span>[NLT.1.0.0 → LT.1.0.0] · aumento_limite_temp</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-notificacoes-naDataDupla12" onclick="selecionarCaminho('notificacoes', 'naDataDupla12')">
+              <b>Data Dupla 12/12 · Esquenta</b>
+              <span>[DD.1.0.0 → DD.1.2.0] · data_dupla_12do12</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-notificacoes-naBlackFriday" onclick="selecionarCaminho('notificacoes', 'naBlackFriday')">
+              <b>Black Friday 2026</b>
+              <span>[NBF.1.0.0 → NBF.1.1.0] · black_friday_2026</span>
+            </button>
+            <button type="button" class="submenu-btn" id="path-notificacoes-naSazonais" onclick="selecionarCaminho('notificacoes', 'naSazonais')">
+              <b>Sazonais · Páscoa / Mães / Rio</b>
+              <span>[P.10.0.0 / OC.1.0.0 / OT.1.0.0] · Templates sazonais</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <button type="button" class="reset-btn" onclick="reiniciar()">↻ Reiniciar simulação</button>
+    </div>
+  </aside>
+
+  <!-- Simulador Central WhatsApp -->
+  <main class="stage">
+    <div class="phone">
+      <div class="phone-notch"></div>
+      <div class="screen">
+        <div class="status">
+          <div class="status-left">
+            <span>19:05</span>
+          </div>
+          <div class="status-right">
+            <span>5G</span>
+            <span>84%</span>
+          </div>
+        </div>
+
+        <header class="wa-head">
+          <div class="wa-head-left">
+            <span class="wa-back">←</span>
+            <div class="av">C&amp;A</div>
+            <div class="who">
+              <b>C&amp;A <span class="verified-badge">✓</span></b>
+              <span id="waSubtitle">Conta comercial oficial</span>
+            </div>
+          </div>
+          <div class="wa-head-actions">
+            <span>⋮</span>
+          </div>
+        </header>
+
+        <div class="chat" id="chat"></div>
+
+        <!-- Bottom Sheet Nativo WhatsApp para Lista de Tamanhos -->
+        <div class="wa-sheet-backdrop" id="sizeSheetBackdrop" onclick="fecharListaTamanhos()">
+          <div class="wa-sheet" onclick="event.stopPropagation()">
+            <div class="wa-sheet-head">
+              <span>Selecionar tamanho</span>
+              <button type="button" class="wa-sheet-close" onclick="fecharListaTamanhos()">✕</button>
+            </div>
+            <div class="wa-sheet-body">
+              <div class="wa-sheet-sec">Opções disponíveis</div>
+              <button type="button" class="wa-sheet-row" onclick="escolherTamanho('PP')">
+                <div><b>PP</b></div><span class="wa-radio"></span>
+              </button>
+              <button type="button" class="wa-sheet-row" onclick="escolherTamanho('P')">
+                <div><b>P</b></div><span class="wa-radio"></span>
+              </button>
+              <button type="button" class="wa-sheet-row" onclick="escolherTamanho('M')">
+                <div><b>M</b></div><span class="wa-radio"></span>
+              </button>
+              <button type="button" class="wa-sheet-row" onclick="escolherTamanho('G')">
+                <div><b>G</b></div><span class="wa-radio"></span>
+              </button>
+              <div class="wa-sheet-sec">Outras opções</div>
+              <button type="button" class="wa-sheet-row" onclick="escolherTamanho('Buscar outro tamanho')">
+                <div>
+                  <b>Buscar outro tamanho</b>
+                  <span>Se você não achou o tamanho que deseja, selecione essa opção.</span>
+                </div>
+                <span class="wa-radio"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Sheet Nativo WhatsApp para Lista de Lojas -->
+        <div class="wa-sheet-backdrop" id="storeSheetBackdrop" onclick="fecharListaLojas()">
+          <div class="wa-sheet" onclick="event.stopPropagation()">
+            <div class="wa-sheet-head">
+              <span>Selecionar</span>
+              <button type="button" class="wa-sheet-close" onclick="fecharListaLojas()">✕</button>
+            </div>
+            <div class="wa-sheet-body" id="storeSheetBody"></div>
+          </div>
+        </div>
+
+        <div class="wa-footer-wrap">
+          <div class="wa-composer-row">
+            <div class="wa-input-pill">
+              <span class="wa-emoji-icon">☺</span>
+              <input type="text" id="waNativeInput" placeholder="Mensagem" onkeydown="if(event.key==='Enter') enviarMensagem()">
+            </div>
+            <button type="button" class="wa-send-circle" title="Enviar" onclick="enviarMensagem()">➤</button>
+          </div>
+        </div>
+
+        <div class="android-nav">
+          <span>‹</span>
+          <span>○</span>
+          <span>▢</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Painel Direito: Visão Executiva -->
+  <aside class="panel">
+    <div class="panel-head">
+      <h2>Visão Executiva</h2>
+      <p>Descrição, direcionamentos e regras gerais de fallback:</p>
+    </div>
+    <div class="panel-body" id="infoPanel"></div>
+  </aside>
+</div>
+
+<script>
+let skillAtual = 'onboarding';
+let caminhoPorSkill = {
+  onboarding: 'fluxoA',
+  orquestrador: 'vitrineA',
+  exibircupom: 'padrao',
+  geolocalizacao: 'geoCep',
+  algomais: 'padrao',
+  pesquisas: 'csatHotjar',
+  cascata: 'cascMidia',
+  inatividade: 'inatCompra',
+  finalizacao: 'finPadrao',
+  notificacoes: 'naConfirmacaoPagto'
+};
+let typingTimer = null;
+let interacaoEncerrada = false;
+
+const DADOS_ONBOARDING = {
+  textoBase: [
+    'Olá, eu sou a <b>Personal Shopper, especialista em vendas da C&amp;A.</b>',
+    'Por aqui, te ajudo a <b>encontrar</b> e <b>comprar looks personalizados</b> para qualquer ocasião, seja para presentear alguém ou renovar seu guarda-roupa...',
+    '💬 Te entendo por texto ou áudio.<br>📸 Viu um look que amou? Envie uma foto e eu encontro opções parecidas.',
+    'Me conte: o que você gostaria de <b>comprar</b> hoje?'
+  ],
+  avisoPrivacidade: 'Ao continuar, seus dados poderão ser tratados conforme descrito em nosso Aviso de Privacidade para viabilizar seu atendimento e aprimorar sua experiência de compra.',
+  fluxoA: {
+    cards: [
+      {
+        titulo: 'Encontrar o look ideal',
+        texto: 'Te ajudo a encontrar roupas e acessórios para qualquer ocasião que combinam com seu estilo!',
+        img: 'https://blipmediastore.blob.core.windows.net/public-medias/Media_927bdd0b-1ad4-427b-bcc7-495e8f62a72e',
+        botao: 'Buscar looks'
+      },
+      {
+        titulo: 'Dicas para presentear',
+        texto: 'Me conta para quem é o presente que eu te ajudo a encontrar o presente ideal!',
+        img: 'https://blipmediastore.blob.core.windows.net/public-medias/Media_2d6b9f14-0d44-4988-a289-ff54c1419ec0',
+        botao: 'Buscar um presente'
+      },
+      {
+        titulo: 'Buscar por imagem',
+        texto: 'Me manda uma foto de look que eu encontro os produtos mais próximos aqui para você!',
+        img: 'https://blipmediastore.blob.core.windows.net/public-medias/Media_605fff63-9b1b-43e7-bdc3-09cad87b34df',
+        botao: 'Buscar por imagem'
+      }
+    ]
+  },
+  fluxoB: {
+    cards: [
+      {
+        titulo: '🛍️ Comprar meu look',
+        texto: 'Encontre roupas e acessórios para qualquer ocasião, do seu jeito.',
+        img: 'https://blipmediastore.blob.core.windows.net/public-medias/Media_927bdd0b-1ad4-427b-bcc7-495e8f62a72e',
+        botao: 'Montar meu Look'
+      },
+      {
+        titulo: '🎁 Comprar um presente',
+        texto: 'Me conte, para quem é o presente e eu encontro as melhores opções.',
+        img: 'https://blipmediastore.blob.core.windows.net/public-medias/Media_2d6b9f14-0d44-4988-a289-ff54c1419ec0',
+        botao: 'Quero presentear'
+      },
+      {
+        titulo: '📸 Comprar com uma foto',
+        texto: 'Viu um look que amou? Envie a foto e eu busco peças parecidas.',
+        img: 'https://blipmediastore.blob.core.windows.net/public-medias/Media_605fff63-9b1b-43e7-bdc3-09cad87b34df',
+        botao: 'Enviar foto'
+      }
+    ]
+  }
+};
+
+const PRODUTOS_DEMO = [
+  {
+    nome: 'vestido curto feminino acetinado decote v vinho',
+    precoDe: 'R$ 199,99',
+    precoPor: 'R$ 99,99',
+    tamanhos: 'PP | P | M | G | GG',
+    img: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=500&q=80'
+  },
+  {
+    nome: 'vestido midi feminino evasê com fenda off-white',
+    precoDe: 'R$ 219,99',
+    precoPor: 'R$ 189,99',
+    tamanhos: 'P | M | G',
+    img: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=500&q=80'
+  },
+  {
+    nome: 'blusa feminina cetim alça fina brilho festas',
+    precoDe: '',
+    precoPor: 'R$ 89,99',
+    tamanhos: 'PP | P | M | G',
+    img: 'https://images.unsplash.com/photo-1551163943-3f6a855d1153?auto=format&fit=crop&w=500&q=80'
+  }
+];
+
+const COMPLEMENTOS_DEMO = [
+  {
+    nome: 'sandália feminina tira fina metalizada dourada',
+    precoDe: 'R$ 159,99',
+    precoPor: 'R$ 139,99',
+    tamanhos: '35 | 36 | 37 | 38',
+    img: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=500&q=80'
+  },
+  {
+    nome: 'bolsa feminina clutch estruturada brilho festa',
+    precoDe: '',
+    precoPor: 'R$ 119,99',
+    tamanhos: 'Unico',
+    img: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=500&q=80'
+  }
+];
+
+/* Dados ilustrativos vindos dinamicamente da API de Geolocalização */
+const LOJAS_DEMO = [
+  {
+    cod: 'SP1',
+    shortName: 'SHOPPING IGUATEMI',
+    name: 'C&A Shopping Iguatemi',
+    distance: '850M',
+    address: 'Av. Brigadeiro Faria Lima, 2232 - Jardim Paulistano, São Paulo - SP'
+  },
+  {
+    cod: 'SP2',
+    shortName: 'SHOPPING ELDORADO',
+    name: 'C&A Shopping Eldorado',
+    distance: '2.1KM',
+    address: 'Av. Rebouças, 3970 - Pinheiros, São Paulo - SP'
+  },
+  {
+    cod: 'SP3',
+    shortName: 'SHOPPING PAULISTA',
+    name: 'C&A Shopping Paulista',
+    distance: '3.6KM',
+    address: 'Rua Treze de Maio, 1947 - Bela Vista, São Paulo - SP'
+  }
+];
+
+function truncarTexto(texto, max) {
+  if (!texto) return 'Produto';
+  return texto.length > max ? texto.substring(0, max) + '...' : texto;
+}
+
+function truncarTituloLoja(title) {
+  if (!title || title.length <= 24) return title;
+  return title.substring(0, 21) + '...';
+}
+
+function truncarEnderecoLoja(address) {
+  if (!address || address.length <= 72) return address;
+  return address.substring(0, 69) + '...';
+}
+
+function selecionarSkill(skill) {
+  skillAtual = skill;
+  atualizarEstadoMenuLateral();
+  reiniciar();
+}
+
+function selecionarCaminho(skill, caminho) {
+  skillAtual = skill;
+  caminhoPorSkill[skill] = caminho;
+  atualizarEstadoMenuLateral();
+  reiniciar();
+}
+
+function atualizarEstadoMenuLateral() {
+  const skills = ['onboarding', 'orquestrador', 'exibircupom', 'geolocalizacao', 'algomais', 'pesquisas', 'cascata', 'inatividade', 'finalizacao', 'notificacoes'];
+  skills.forEach(s => {
+    const card = document.getElementById('skill-' + s);
+    const status = document.getElementById('status-' + s);
+    const submenu = document.getElementById('submenu-' + s);
+    const ativo = (s === skillAtual);
+
+    if (card) card.classList.toggle('active', ativo);
+    if (status) status.textContent = ativo ? '● Ativa' : 'Clique para abrir';
+    if (submenu) submenu.classList.toggle('open', ativo);
+
+    document.querySelectorAll('#submenu-' + s + ' .submenu-btn').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    const btnAtivo = document.getElementById('path-' + s + '-' + caminhoPorSkill[s]);
+    if (btnAtivo) btnAtivo.classList.add('active');
+  });
+}
+
+function renderizarPainelDireito() {
+  const info = document.getElementById('infoPanel');
+  const caminho = caminhoPorSkill[skillAtual];
+
+  /* ================= PAINEL DIREITO: CASCATA ================= */
+  if (skillAtual === 'cascata') {
+    const titulosCasc = {
+      cascMidia: 'Tratamentos de Mídia (Ativa)',
+      cascBot: 'Detector Bot x Bot (Ativa)',
+      cascErro: 'Erro Genérico & Persistente'
+    };
+
+    info.innerHTML =
+      '<div class="exec-item">' +
+        '<span class="exec-tag green">Cascata · ' + titulosCasc[caminho] + '</span>' +
+        '<h3>Objetivo da funcionalidade</h3>' +
+        '<p>Atuar como rede de proteção centralizada para todas as demais skills quando ocorre uma entrada inesperada, mídia não suportada, interação automática de outro robô ou erro técnico. A skill classifica o ocorrido em etapas, exibe a mensagem adequada e devolve a cliente ao fluxo correto ou encerra a sessão.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Camadas ativas no JSON atual</span>' +
+        '<ul>' +
+          '<li><b>Erros específicos (<code>especific_errors</code>):</b> trata exceções de <i>AI Agent</i> e validação <i>bot x bot</i>.</li>' +
+          '<li><b>Validação de mídia (<code>validation_media_error</code>):</b> responde com mensagens específicas para <b>figurinha</b>, <b>imagem</b>, <b>vídeo</b>, <b>vídeo no Instagram</b> e <b>áudio</b> (mantido no simulador por ocorrência real de encaminhamento).</li>' +
+          '<li><b>Detector Bot x Bot (<code>botxbot_error</code>):</b> ativa quando as últimas 3 mensagens são idênticas ou batem em padrões de resposta automática, exigindo o clique em <i>Não sou robô</i>.</li>' +
+          '<li><b>Regex global (<code>global_regex_error</code>):</b> identifica atalhos globais de texto (por exemplo, categoria <code>coupom</code> redirecionando para <b>Exibir cupom</b>).</li>' +
+          '<li><b>Retorno ao Orquestrador (<code>mult_agents</code>):</b> quando o erro vem do <b>Orquestrador - Mult Agents</b>, devolve para o tratamento de exceções do agente (<code>EMA.1.0.0</code>).</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag red">Pontos de atenção nos tratamentos de mídia</span>' +
+        '<ul>' +
+          '<li><b>Áudio (<code>[E.3.0.0]</code>):</b> mantido no simulador por já haver casos de encaminhamento observados, porém no JSON atual o bloco não possui conexão de entrada direta em <code>[SELECT] - Exceptions Media</code> e a chave <code>audio_error</code> está <code>false</code>.</li>' +
+          '<li><b>Arquivo / PDF (<code>[E.1.0.0]</code>):</b> está conectado, mas a condição usa <code>contains</code> com a string única <code>"application/vnd.lime.media-link+json, application/pdf"</code> — o que impede o disparo real para arquivos PDF.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Skills conectadas</span>' +
+        '<ul>' +
+          '<li><b>Orquestrador - Mult Agents:</b> retorno padrão para exceções vindas do agente.</li>' +
+          '<li><b>Exibir cupom (<code>display-coupons</code>):</b> acionada via regex global quando a categoria é <code>coupom</code>.</li>' +
+          '<li><b>Onboarding:</b> destino após encerramento de sessão por erro persistente ou bot x bot.</li>' +
+          '<li><b>Finalização:</b> referenciada no bloco inativo de erro de API com nome legado <i>“Globo MKT Finalizacao”</i>.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag amber">Mensagens de camadas desativadas no JSON</span>' +
+        '<p>Estas mensagens existem no builder, mas suas chaves estão como <code>false</code> no <code>exceptionHierarchy</code>:</p>' +
+        '<ul>' +
+          '<li><b>Erro de API (<code>[E.10.0.0]</code>):</b> <i>“Desculpe! 😞 Algo inesperado ocorreu e não consigo te atender no momento. Por favor, tente novamente em alguns minutos.”</i></li>' +
+          '<li><b>Erro de link (<code>[E.6.0.0]</code>):</b> <i>“Por enquanto eu não consigo entender mensagens contendo links. Vamos tentar de novo?”</i></li>' +
+          '<li><b>Mensagem longa (<code>[E.7.0.0]</code>):</b> <i>“Desculpe, não consegui entender a sua mensagem. Por favor, tente de novo com poucas palavras.”</i></li>' +
+          '<li><b>Linguagem ofensiva (<code>is cursed</code>):</b> <i>“Poxa, entendo que está insatisfeito. 🙁 Mas para que eu possa continuar nossa conversa, por favor, utilize outras palavras.”</i></li>' +
+          '<li><b>Apenas emoji (<code>[E.7.0.0]</code>):</b> <i>“👀”</i></li>' +
+        '</ul>' +
+      '</div>';
+    return;
+  }
+
+  /* ================= PAINEL DIREITO: NOTIFICAÇÕES ATIVAS ================= */
+  if (skillAtual === 'notificacoes') {
+    const mapaDetalhesNA = {
+      naConfirmacaoPagto: {
+        titulo: 'Confirmação de Pagamento',
+        bloco: '[P.1.0.0] Confirmação pagamento',
+        template: 'napoli_cea_br_utilidade_statuspagamento_comprasucesso_01',
+        destino: 'Aguarda 1 minuto e redireciona para o <b>Onboarding</b> com a entrada “oi”.'
+      },
+      naColecaoJeans: {
+        titulo: 'Nova Coleção Jeans / Lançamento',
+        bloco: 'P.2.0.0 Notificação Ativa (e P.3.0.0 / P.4.0.0 Lançamento)',
+        template: 'napoli_cea_br_marketing_campanhavendas_novacolecaojeans_01',
+        destino: 'Se a cliente clicar em <i>Quero ver a coleção</i> ou <i>Ver as ofertas</i>, segue para o <b>Orquestrador - Mult Agents</b> com o pedido já contextualizado para a coleção feminina de jeans.'
+      },
+      naSemanaJeans: {
+        titulo: 'Campanha Semana Jeans',
+        bloco: '[NA] P.8.0.0 - Campanha Semana Jeans',
+        template: 'napoli_cea_br_marketing_campanha_notificao1semanajeans_06 (v01–v06)',
+        destino: 'Identifica qual card a cliente tocou (via caractere invisível) e encaminha ao <b>Orquestrador - Mult Agents</b> pedindo opções de calças jeans com aquela modelagem.'
+      },
+      naCarrinhoCupom: {
+        titulo: 'Carrinho Abandonado com Cupom',
+        bloco: '[NA] P.9.1.1 → [P.9.1.2] Mostra cupom → [P.9.1.3] Pergunta sobre cupom → [P.9.1.4] Vídeo → [P.9.1.6] Menu',
+        template: 'napoli_cea_br_marketing_campanha_carrinhoabandonado_mar26_04 (11,6 mil leituras)',
+        destino: 'Entrega o cupom configurado (<code>{{cupomName}}</code> — 20% extra em vestuário, calçados e acessórios, exceto beleza, relógios e collabs), oferece vídeo tutorial e apresenta o menu <i>Ver minha sacola</i> / <i>Buscar mais produtos</i>.'
+      },
+      naAniversario: {
+        titulo: 'Feliz Aniversário',
+        bloco: '[NA] P.6.0.0 - Feliz Aniversário Novo → P.6.0.1 - Quero meu desconto',
+        template: 'napoli_cea_br_marketing_campanha_aniversario_01 (10% OFF)',
+        destino: 'Confirma que o desconto já está aplicado ao CPF da cliente e pergunta qual roupa ou acessório combina com o estilo dela, encaminhando a resposta para o <b>Orquestrador - Mult Agents</b>.'
+      },
+      naLimiteTemp: {
+        titulo: 'Limite Temporário · C&A Pay',
+        bloco: '[NA] [NLT.1.0.0] → [LT.1.0.0] Limite temporário',
+        template: 'napoli_cea_br_utility_campanha_aumento_limite_temp / limite_temp_nov_26_v3 (92,2 mil leituras)',
+        destino: 'Confirma o novo limite liberado temporariamente no C&amp;A Pay e a data de validade, convidando a cliente a escolher presentes de Natal / looks e encaminhando para o <b>Orquestrador - Mult Agents</b>.'
+      },
+      naDataDupla12: {
+        titulo: 'Data Dupla 12/12 · Esquenta',
+        bloco: '[DD.1.0.0] → [DD.1.2.0] Esquenta + Cupom (encerrado em DD.1.2.1)',
+        template: 'napoli_cea_data_dupla_12do12 + napoli_cea_data_dupla_12do12_cupom',
+        destino: 'No período vigente, libera o cupom <b>12DO12</b> (35% OFF até 14/12). Após o encerramento da ação, o bloco <code>DD.1.2.1</code> avisa que o 12/12 terminou e oferece <i>Explorar novidades</i>.'
+      },
+      naBlackFriday: {
+        titulo: 'Black Friday 2026',
+        bloco: '[NA] [NBF.1.0.0] Black Friday 2026 → [NBF.1.1.0] Encontrar minha loja',
+        template: 'napoli_cea_br_marketing_campanha_black_friday_2026',
+        destino: 'Destaca +10% OFF extra pagando com C&amp;A Pay em 3 ou mais peças de etiqueta vermelha e oferece o botão CTA para ver endereços e horários das lojas.'
+      },
+      naSazonais: {
+        titulo: 'Sazonais · Páscoa / Dia das Mães / Todo Mundo no Rio',
+        bloco: '[NA] P.10.0.0 (Páscoa) · [OC.1.0.0] (Dia das Mães) · [OT.1.0.0] (Todo Mundo no Rio)',
+        template: 'napoli_cea_br_marketing_campanha_pascoa_01 · napoli_cea_campanha_ddm1 · napoli_cea_campanha_tdm1',
+        destino: 'Encaminham para a skill <b>Campanhas</b> (Dia das Mães / Todo Mundo no Rio) ou direto para o <b>Orquestrador - Mult Agents</b> (Páscoa).'
+      }
+    };
+
+    const item = mapaDetalhesNA[caminho];
+    info.innerHTML =
+      '<div class="exec-item">' +
+        '<span class="exec-tag green">Notificações Ativas · ' + item.titulo + '</span>' +
+        '<h3>Bloco receptivo e template correlacionado</h3>' +
+        '<ul>' +
+          '<li><b>Bloco no JSON:</b> ' + item.bloco + '</li>' +
+          '<li><b>Template:</b> <code>' + item.template + '</code></li>' +
+          '<li><b>Direcionamento:</b> ' + item.destino + '</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag red">Pontos de atenção</span>' +
+        '<p>Aqui estão apenas alguns dos blocos de campanha criados anteriormente, que não representa a totalidade de templates e/ou campanhas.</p>' +
+        '<p style="margin-top:6px;">No Builder também existem os blocos genéricos <b>[NA.1.0.0] Modelo 1, 2 e 3</b>, que serão usados para produtização de disparos em melhoria futura.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Skills conectadas</span>' +
+        '<ul>' +
+          '<li><b>Orquestrador - Mult Agents:</b> principal destino quando a cliente interage com os botões de compra ou envia texto livre.</li>' +
+          '<li><b>Onboarding:</b> destino após confirmação de pagamento ou erro de menu.</li>' +
+          '<li><b>Campanhas:</b> destino das campanhas <i>Todo Mundo no Rio</i> e <i>Dia das Mães</i>.</li>' +
+          '<li><b>Inatividade:</b> acionada quando a cliente não responde às perguntas de continuidade (ex.: 2h em Limite Temporário e Aniversário).</li>' +
+          '<li><b>Cascata:</b> contingência geral em caso de erro inesperado.</li>' +
+        '</ul>' +
+      '</div>';
+    return;
+  }
+
+  if (skillAtual === 'onboarding') {
+    const tituloCaminho =
+      caminho === 'fluxoA' ? 'Fluxo A · Menu Principal' :
+      caminho === 'fluxoB' ? 'Fluxo B · Menu Teste A/B' :
+      'Interação por Áudio';
+
+    info.innerHTML =
+      '<div class="exec-item">' +
+        '<span class="exec-tag green">Onboarding · ' + tituloCaminho + '</span>' +
+        '<h3>Objetivo da funcionalidade</h3>' +
+        '<p>Receber quem chega ao contato inteligente da C&amp;A, apresentar a Personal Shopper e oferecer três atalhos claros para iniciar a compra: montar um look, escolher um presente ou buscar peças por foto. A cliente também pode responder livremente por texto ou áudio.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Direcionamentos de negócio e conexões</span>' +
+        '<ul>' +
+          '<li><b>Teste A/B (50% / 50%):</b> quem entra na jornada é sorteada igualmente entre duas versões de texto e botões do carrossel — <b>Fluxo A</b> e <b>Fluxo B</b> — mantendo as mesmas imagens e objetivos de compra.</li>' +
+          '<li><b>Aviso de Privacidade (LGPD):</b> exibido apenas para <b>clientes novas</b> ou que ainda não confirmaram o aceite. Clientes que já aceitaram em interações anteriores veem a mesma mensagem de abertura, mas sem o trecho do aviso.</li>' +
+          '<li><b>Continuidade do atendimento:</b> assim que a cliente escolhe um card, envia um texto ou tem seu áudio recebido, o Onboarding encerra sua etapa e encaminha a conversa para a skill <b>Mult Agent</b> para dar sequência ao atendimento.</li>' +
+          '<li><b>Outras skills conectadas:</b> além da <b>Mult Agent</b>, o Onboarding também redireciona para <b>Inatividade</b> (quando a cliente para de responder) e para <b>Cascata</b> (contingência geral em casos de erro inesperado).</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag amber">Regras gerais de fallback e exceções</span>' +
+        '<ul>' +
+          '<li><b>Texto livre fora das opções do menu:</b> se a cliente escrever algo diferente dos botões, a mensagem não é bloqueada — ela segue normalmente para a skill <b>Mult Agent</b> interpretar o pedido.</li>' +
+          '<li><b>Falha ao entender áudio:</b> caso o áudio não possa ser compreendido, o contato informa que não entendeu bem e convida a cliente a enviar o áudio novamente ou escrever o que deseja.</li>' +
+          '<li><b>Inatividade:</b> sem resposta da cliente em até <b>2 horas</b> no menu inicial (ou <b>1 hora</b> após uma falha de áudio), a conversa segue para a skill <b>Inatividade</b>.</li>' +
+          '<li><b>Exceção geral:</b> se ocorrer qualquer erro inesperado na entrada da conversa, o atendimento é redirecionado para a skill <b>Cascata</b> sem travar a cliente.</li>' +
+        '</ul>' +
+      '</div>';
+    return;
+  }
+
+  if (skillAtual === 'orquestrador') {
+    const titulosOrq = {
+      vitrineA: 'Busca de Produtos · Vitrine A (50%)',
+      vitrineB: 'Busca de Produtos · Vitrine B (50%)',
+      buscaImagem: 'Busca por Imagem',
+      detalhes: 'Detalhes do Item',
+      sacola: 'Sacola e Finalização',
+      faq: 'Dúvidas Gerais / FAQ & C&A Pay'
+    };
+
+    info.innerHTML =
+      '<div class="exec-item">' +
+        '<span class="exec-tag green">Orquestrador - Mult Agents · ' + titulosOrq[caminho] + '</span>' +
+        '<h3>Objetivo da funcionalidade</h3>' +
+        '<p>Centralizar a experiência conversacional da Personal Shopper após o Onboarding. A skill identifica a intenção da cliente e conduz toda a jornada de compra: busca por texto ou foto, ficha de detalhes, montagem/edição da sacola, link de checkout e esclarecimento de dúvidas.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Ordem de prioridade e direcionamentos</span>' +
+        '<ol>' +
+          '<li><b>Mensagens automáticas de outros robôs:</b> identificadas e tratadas em prioridade máxima.</li>' +
+          '<li><b>Busca de loja física:</b> direcionamento imediato para localização de unidades próximas.</li>' +
+          '<li><b>Vendas e produtos:</b> busca, recomendação, presentes, fotos de referência e sacola.</li>' +
+          '<li><b>Pós-venda, FAQ e C&amp;A Pay:</b> dúvidas sobre entrega, troca, cupom, pagamento e políticas da C&amp;A.</li>' +
+        '</ol>' +
+        '<p style="margin-top:8px;"><b>Teste A/B da vitrine (50% / 50%):</b></p>' +
+        '<ul>' +
+          '<li><b>Vitrine A:</b> exibe a mensagem de espera, mostra <b>1 carrossel por vez</b> com o nome completo da peça e card final com <i>“Sugerir mais peças”</i> e <i>“Sugerir outro estilo”</i>.</li>' +
+          '<li><b>Vitrine B:</b> exibe texto introdutório seguido de <b>até 3 carrosséis em sequência</b>, limita o nome do produto a <b>45 caracteres</b> (layout compacto) e traz o card final com <i>“Ver opções parecidas”</i> e <i>“Ver outro estilo”</i>.</li>' +
+        '</ul>' +
+        '<p style="margin-top:8px;"><b>Outras regras principais:</b></p>' +
+        '<ul>' +
+          '<li>A Personal Shopper nunca inventa produtos, preços ou disponibilidade e fala apenas em Português do Brasil.</li>' +
+          '<li>Nos detalhes do item, a foto sempre vai isolada antes do texto descritivo e sem link externo.</li>' +
+          '<li>Cada carrossel comporta até <b>9 produtos + 1 card final fixo</b> (ou até <b>8 produtos + 1 card fixo</b> na busca por imagem).</li>' +
+          '<li>Na sacola, a cliente pode revisar itens, remover/esvaziar ou editar tamanho e cor antes de gerar o link para <b>Pagar no App/Site</b>.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Skills conectadas</span>' +
+        '<ul>' +
+          '<li><b>Finalização:</b> acionada quando a cliente conclui o atendimento ou encerra com a sacola vazia.</li>' +
+          '<li><b>Pesquisa de Satisfação (CSAT):</b> acionada após o envio do link de compra.</li>' +
+          '<li><b>Geolocalização:</b> acionada quando a cliente pede lojas próximas.</li>' +
+          '<li><b>Inatividade:</b> acionada após <b>2 horas</b> sem resposta nos menus principais (ou <b>1 hora</b> após falha de áudio).</li>' +
+          '<li><b>Cascata:</b> contingência geral em caso de erro inesperado.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag amber">Regras gerais de fallback e exceções</span>' +
+        '<ul>' +
+          '<li><b>Atendimento humano:</b> quando a cliente solicita falar com uma pessoa, o contato direciona para o SAC oficial no WhatsApp: <b>(11) 3585-2941</b>.</li>' +
+          '<li><b>Mensagem não compreendida:</b> exibe mensagens rotativas em 3 níveis (ex.: <i>“Ops! Estou meio lenta hoje!”</i>) com os atalhos <i>Buscar outro produto</i>, <i>Buscar presentes</i> e <i>Enviar uma imagem</i>.</li>' +
+          '<li><b>Digitação em vez de toque no carrossel:</b> orienta a cliente a tocar em uma das opções do card para adicionar à sacola ou ver detalhes.</li>' +
+          '<li><b>Fora de escopo de moda:</b> itens como eletrodomésticos ou roupa pet recebem resposta padrão reforçando que a C&amp;A atua com moda feminina, masculina e infantil.</li>' +
+          '<li><b>Dúvida não encontrada na base:</b> orienta a cliente com empatia a confirmar a informação pelo site ou aplicativo da C&amp;A.</li>' +
+          '<li><b>Carrinho vazio:</b> oferece as opções <i>“Mais Produtos”</i> ou <i>“Finalizar”</i> sem expor erro técnico.</li>' +
+        '</ul>' +
+      '</div>';
+    return;
+  }
+
+  if (skillAtual === 'exibircupom') {
+    info.innerHTML =
+      '<div class="exec-item">' +
+        '<span class="exec-tag green">Exibir cupom</span>' +
+        '<h3>Objetivo da funcionalidade</h3>' +
+        '<p>Consultar os cupons de desconto ativos disponíveis para a cliente e enviá-los diretamente no WhatsApp, prontos para copiar e colar na sacola do site ou aplicativo da C&amp;A.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Direcionamentos de negócio</span>' +
+        '<ul>' +
+          '<li><b>Consulta dinâmica:</b> ao entrar nesta skill, o contato busca automaticamente todas as páginas de cupons válidos (não expirados). Caso alguma página falhe, segue normalmente exibindo os cupons que foram carregados.</li>' +
+          '<li><b>Envio um a um:</b> após a mensagem inicial com o link de regras, cada código de cupom é enviado em um balão separado para facilitar a cópia pela cliente (no simulador exibimos <b>BELEZA20</b>, <b>MAISLOOK</b> e <b>JEANS</b>).</li>' +
+          '<li><b>Orientação final:</b> ao término da lista, explica como aplicar o código na área de cupons da sacola no app ou site.</li>' +
+          '<li><b>Retorno automático à origem:</b> após exibir os cupons (ou o aviso de erro), a cliente retorna para o fluxo ou etapa de onde veio. Quando a origem é o <b>Orquestrador - Mult Agents</b> sem um menu anterior definido, a jornada é retomada enviando uma saudação de reinício.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Skills conectadas</span>' +
+        '<ul>' +
+          '<li><b>Skill de origem (ex.: Orquestrador - Mult Agents):</b> destino automático após a exibição dos cupons ou da mensagem de indisponibilidade.</li>' +
+          '<li><b>Inatividade:</b> disponível no fluxo caso seja acionada como contingência de pausa.</li>' +
+          '<li><b>Cascata:</b> contingência geral em caso de erro inesperado.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag amber">Regras gerais de fallback e exceções</span>' +
+        '<ul>' +
+          '<li><b>Indisponibilidade na consulta de cupons:</b> caso nenhum cupom possa ser recuperado, envia uma mensagem informando que não foi possível enviar os cupons por ali naquele momento, acompanhada do botão <b>Acessar Site</b> direcionando para a página oficial de cupons da C&amp;A (<i>cea.com.br/cupons-de-desconto</i>), e em seguida retorna à origem.</li>' +
+          '<li><b>Erro inesperado:</b> encaminha a conversa para a skill <b>Cascata</b>.</li>' +
+        '</ul>' +
+      '</div>';
+    return;
+  }
+
+  if (skillAtual === 'geolocalizacao') {
+    const tituloGeo = caminho === 'geoCep' ? 'Busca por CEP' : 'Busca por Localização Atual';
+    info.innerHTML =
+      '<div class="exec-item">' +
+        '<span class="exec-tag green">Geolocalização · ' + tituloGeo + '</span>' +
+        '<h3>Objetivo da funcionalidade</h3>' +
+        '<p>Permitir que a cliente encontre as lojas físicas da C&amp;A mais próximas de onde ela está, seja compartilhando a <b>localização atual</b> pelo WhatsApp ou digitando um <b>CEP</b>. Em seguida, exibe uma lista clicável de unidades e envia o pino no mapa com o endereço completo.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Direcionamentos de negócio</span>' +
+        '<ul>' +
+          '<li><b>Formatos aceitos:</b> CEP de <b>8 dígitos</b> (com ou sem traço, ex.: <i>01001000</i>) ou localização nativa compartilhada pelo WhatsApp.</li>' +
+          '<li><b>Raio e limite da lista:</b> na busca por localização, são consideradas lojas em um raio de até <b>5 km</b>. A lista exibe até <b>10 unidades mais próximas</b> com código, nome resumido, distância (em metros ou km) e endereço. <i>As lojas exibidas neste simulador são ilustrativas.</i></li>' +
+          '<li><b>Retorno inteligente após exibir o mapa:</b> se a cliente veio do menu pós-sacola (<b>Orquestrador - Mult Agents</b>), ela retorna direto para lá. Nos demais casos, o contato oferece buscar <i>outra loja</i> ou conhecer as <i>novidades da última coleção</i> e encaminha a próxima mensagem para o <b>Orquestrador - Mult Agents</b>.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Skills conectadas</span>' +
+        '<ul>' +
+          '<li><b>Orquestrador - Mult Agents:</b> acionada após o envio do mapa da loja escolhida (direto para o menu pós-sacola ou via oferta de outra loja/novidades).</li>' +
+          '<li><b>Algo Mais:</b> acionada em caso de instabilidade na busca de lojas ou após 2 tentativas inválidas de CEP.</li>' +
+          '<li><b>Inatividade:</b> acionada quando a cliente deixa de responder às perguntas de localização ou à lista de lojas.</li>' +
+          '<li><b>Cascata:</b> contingência geral em caso de erro inesperado.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag amber">Regras gerais de fallback e exceções</span>' +
+        '<ul>' +
+          '<li><b>1º erro (CEP inválido ou nenhuma loja encontrada):</b> pede para a cliente digitar o CEP novamente no formato <i>01001000</i> ou enviar a localização atual pelo WhatsApp.</li>' +
+          '<li><b>2º erro consecutivo:</b> avisa que não identificou um CEP válido e informa o contato do <b>SAC da C&amp;A pelo WhatsApp: (11) 3585-2941</b>, seguindo em seguida para a skill <b>Algo Mais</b>.</li>' +
+          '<li><b>Instabilidade na consulta de lojas:</b> informa com transparência que há uma instabilidade no momento e sugere perguntar mais tarde, encaminhando também para <b>Algo Mais</b>.</li>' +
+        '</ul>' +
+      '</div>';
+    return;
+  }
+
+  if (skillAtual === 'algomais') {
+    info.innerHTML =
+      '<div class="exec-item">' +
+        '<span class="exec-tag green">Algo mais</span>' +
+        '<h3>Objetivo da funcionalidade</h3>' +
+        '<p>Ao final de uma interação ou após uma exceção em outra skill, perguntar à cliente se ela ainda precisa de ajuda e direcioná-la para uma nova consulta, para uma pesquisa de satisfação ou para o encerramento da conversa.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Direcionamentos de negócio</span>' +
+        '<ul>' +
+          '<li><b>Quando a cliente toca em “Sim”:</b> ela é redirecionada diretamente de volta para o <b>carrossel inicial da skill Onboarding</b>, sem mensagem intermediária nesta skill.</li>' +
+          '<li><b>Quando a cliente toca em “Não”:</b> o destino varia conforme a skill de onde ela veio:<ul>' +
+            '<li>Vinda de <b>Orquestrador - Mult Agents</b> → segue para <b>Pesquisas (CES)</b>.</li>' +
+            '<li>Vinda de <b>demais skills</b> (ex.: <i>Geolocalização</i>) → segue direto para <b>Finalização</b>.</li>' +
+          '</ul></li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag red">Ponto de atenção no builder</span>' +
+        '<h3>Regra legada de Transbordo</h3>' +
+        '<p>Ainda existe no builder uma regra que direciona clientes vindas de <b>Transbordo</b> para a pesquisa <b>NPS</b> ao tocar em “Não”. Como não há mais atendimento humano ativo, essa condição pode ser removida.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Skills conectadas</span>' +
+        '<ul>' +
+          '<li><b>Onboarding:</b> acionada quando a cliente responde <i>Sim</i>.</li>' +
+          '<li><b>Pesquisas:</b> acionada quando a cliente responde <i>Não</i> vindo do <b>Orquestrador - Mult Agents</b> (CES).</li>' +
+          '<li><b>Finalização:</b> acionada quando a cliente responde <i>Não</i> vindo de outras origens.</li>' +
+          '<li><b>Inatividade:</b> acionada após <b>2 horas</b> sem resposta.</li>' +
+          '<li><b>Cascata:</b> contingência geral em caso de erro inesperado.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag amber">Regras gerais de fallback e exceções</span>' +
+        '<ul>' +
+          '<li><b>Inatividade:</b> sem resposta em até <b>2 horas</b>, o atendimento segue para a skill <b>Inatividade</b>.</li>' +
+          '<li><b>Resposta fora das opções esperadas:</b> se a cliente digitar algo que não corresponda a <i>Sim</i> ou <i>Não</i>, o atendimento é redirecionado para a skill <b>Cascata</b>.</li>' +
+        '</ul>' +
+      '</div>';
+    return;
+  }
+
+  if (skillAtual === 'pesquisas') {
+    const tituloPesq = caminho === 'csatHotjar' ? 'CSAT · Hotjar (Ativa)' : 'CSAT · Agradecimento';
+    info.innerHTML =
+      '<div class="exec-item">' +
+        '<span class="exec-tag green">Pesquisas · ' + tituloPesq + '</span>' +
+        '<h3>Objetivo da funcionalidade</h3>' +
+        '<p>Coletar a avaliação da cliente sobre a experiência com a IA Assistente de Moda da C&amp;A por meio da <b>pesquisa CSAT no Hotjar</b>, agradecendo o feedback recebido ou retomando o atendimento caso ela envie uma nova solicitação.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag red">Pontos de atenção e pendências</span>' +
+        '<h3>Supressão de pesquisas inativas e Survey points</h3>' +
+        '<ul>' +
+          '<li><b>Demais pesquisas devem ser suprimidas:</b> atualmente <b>apenas a pesquisa CSAT com link do Hotjar está ativa</b>. Os fluxos de <i>Pergunta de Resolutividade (C.1.0.0)</i> e <i>Pesquisa NPS via WhatsApp Flows (NPS.1.0.0)</i> ainda constam no JSON e devem ser suprimidos.</li>' +
+          '<li><b>Survey points pendentes:</b> as <b>Survey points</b> ainda precisam ser desenvolvidas.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Direcionamentos de negócio</span>' +
+        '<ul>' +
+          '<li><b>Convite para avaliação:</b> exibe o botão <b>Avaliar experiência</b> direcionando para o formulário externo do Hotjar, seguido da mensagem cordial de encerramento.</li>' +
+          '<li><b>Análise de resposta da cliente (agente de classificação):</b> quando a cliente responde após receber o link:<ul>' +
+            '<li>Se for avaliação, nota, elogio, reclamação ou recusa explícita → exibe a mensagem de agradecimento e segue para <b>Finalização</b>.</li>' +
+            '<li>Se for uma nova solicitação sem relação com a pesquisa (ou “oi”/“olá”) → retorna para <b>Orquestrador - Mult Agents</b> com um novo identificador de sessão.</li>' +
+          '</ul></li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Skills conectadas</span>' +
+        '<ul>' +
+          '<li><b>Finalização:</b> acionada após o agradecimento da avaliação.</li>' +
+          '<li><b>Orquestrador - Mult Agents:</b> acionada quando a cliente envia uma nova solicitação em vez de responder à pesquisa.</li>' +
+          '<li><b>Inatividade:</b> acionada após <b>2 horas</b> sem resposta.</li>' +
+          '<li><b>Cascata:</b> contingência geral em caso de erro inesperado.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag amber">Regras gerais de fallback e exceções</span>' +
+        '<ul>' +
+          '<li><b>Inatividade:</b> sem resposta em até <b>2 horas</b> após o envio da pesquisa, a conversa segue para a skill <b>Inatividade</b>.</li>' +
+          '<li><b>Erro no classificador ou exceção geral:</b> direciona o atendimento para a skill <b>Cascata</b>.</li>' +
+        '</ul>' +
+      '</div>';
+    return;
+  }
+
+  if (skillAtual === 'inatividade') {
+    const titulosInat = {
+      inatCompra: 'Inatividade · Compra',
+      inatGeral: 'Inatividade · Geral',
+      inatCampanha: 'Inatividade · Campanha Black Friday',
+      inatCarOnboarding: 'Carrinho Abandonado · Início',
+      inatCarPesquisa: 'Carrinho Abandonado · Pesquisa',
+      inatCarSacola: 'Carrinho Abandonado · Sacola'
+    };
+
+    info.innerHTML =
+      '<div class="exec-item">' +
+        '<span class="exec-tag green">Inatividade · ' + titulosInat[caminho] + '</span>' +
+        '<h3>Objetivo da funcionalidade</h3>' +
+        '<p>Reengajar a cliente quando ela para de responder no meio da conversa, adaptando a abordagem conforme o momento da jornada: retomada geral, compra em andamento, campanha sazonal ou réguas de recuperação de carrinho abandonado com lembrete de cupom.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag red">Ponto de atenção no builder</span>' +
+        '<h3>Remoção pendente · Inatividade de Transbordo</h3>' +
+        '<p>Ainda existe no builder um bloco de <b>inatividade de transbordo</b> (<i>“Você ainda deseja continuar o atendimento com nosso atendente?”</i>) que <b>deve ser removido</b>, já que não temos mais atendimento humano ativo neste canal.</p>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Regras da mensagem de retomada</span>' +
+        '<ul>' +
+          '<li><b>Campanha Black Friday / Limite temporário (prioridade 1):</b> exibida somente quando a campanha está dentro da vigência (<b>até 27/11/2026 às 23h59</b>), a cliente veio do template da campanha e está na mesma sessão. <i>Atualmente expirada.</i></li>' +
+          '<li><b>Fluxo de compra (prioridade 2):</b> quando a cliente estava no fluxo de compra (<b>Orquestrador - Mult Agents</b>), reforça que ela não finalizou a compra e pergunta se deseja continuar.</li>' +
+          '<li><b>Geral / Fallback (prioridade 3):</b> para demais origens ou em caso de erro ao identificar a etapa anterior, avisa que faz um tempo sem resposta e pergunta se deseja continuar a conversa.</li>' +
+          '<li><b>Ao tocar em “Sim”:</b> nenhuma mensagem extra é enviada na skill Inatividade — a cliente é redirecionada diretamente de volta para a skill e o bloco onde havia parado.</li>' +
+          '<li><b>Ao tocar em “Não” ou ficar inativa por mais 2 horas:</b> o fluxo atual envia <i>“Parece que você não pode falar hoje, por isso vou ficando por aqui...”</i> e segue para a <b>Finalização</b>. Quando ela responde <b>“Não”</b>, a Finalização também envia a despedida padrão (<i>“Adorei falar com você! 💙...”</i>).</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Direcionamentos das réguas de carrinho abandonado</span>' +
+        '<ul>' +
+          '<li><b>Janela de horário (10h às 22h):</b> cada novo disparo só é enviado entre <b>10h e 22h</b>. Fora desse período, o contato aguarda a janela permitida antes de enviar a próxima mensagem.</li>' +
+          '<li><b>Tempos das réguas:</b> até <b>3 toques</b> progressivos antes do encerramento automático — <i>Início</i> (45 min / 2h / 5h), <i>Pesquisa</i> (30 min / 2h / 4h) e <i>Sacola</i> (30 min / 2h / 3h).</li>' +
+          '<li><b>Uso de cupom:</b> as mensagens exibem dinamicamente o cupom disponível na campanha (neste simulador, <b>LEVA20</b>).</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag blue">Skills conectadas</span>' +
+        '<ul>' +
+          '<li><b>Orquestrador - Mult Agents:</b> acionada quando a cliente responde <i>Sim</i> (retornando ao bloco anterior), <i>Buscar mais produtos</i>, <i>Ver minha sacola / Ir pra sacola</i>, <i>Finalizar compra</i> ou toca em um produto do carrossel.</li>' +
+          '<li><b>Finalização:</b> acionada quando a cliente responde <i>Não</i> ou permanece sem responder ao final da régua, após a mensagem de despedida.</li>' +
+          '<li><b>Cascata:</b> contingência geral em caso de erro inesperado.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="exec-item">' +
+        '<span class="exec-tag amber">Regras gerais de fallback e exceções</span>' +
+        '<ul>' +
+          '<li><b>Sem resposta após o último toque:</b> o contato envia a mensagem de encerramento (<i>“Parece que você não pode falar hoje, por isso vou ficando por aqui...”</i>) e encaminha para a <b>Finalização</b>.</li>' +
+          '<li><b>Resposta fora das opções esperadas:</b> na inatividade geral, se a cliente responder algo diferente de <i>Sim</i> ou <i>Não</i>, o atendimento encerra com segurança. Nas réguas de carrinho abandonado, respostas inválidas seguem para o próximo passo ou encerramento conforme o estágio.</li>' +
+        '</ul>' +
+      '</div>';
+    return;
+  }
+
+  /* ================= PAINEL DIREITO: FINALIZAÇÃO ================= */
+  const tituloFin = caminho === 'finPadrao' ? 'Finalização · Padrão' : 'Finalização · Pós-Inatividade (“Não”)';
+  info.innerHTML =
+    '<div class="exec-item">' +
+      '<span class="exec-tag green">Finalização · ' + tituloFin + '</span>' +
+      '<h3>Objetivo da funcionalidade</h3>' +
+      '<p>Concluir a jornada de atendimento da cliente com uma mensagem cordial de despedida, limpar os dados temporários da sessão e deixar a conversa pronta para recomeçar no <b>Onboarding</b> quando a cliente enviar uma nova mensagem.</p>' +
+    '</div>' +
+    '<div class="exec-item">' +
+      '<span class="exec-tag blue">Direcionamentos de negócio</span>' +
+      '<ul>' +
+        '<li><b>Exibição da despedida:</b> a mensagem <i>“Adorei falar com você! 💙...”</i> é exibida quando a cliente chega vinda de <b>outra skill</b> (ex.: <b>Orquestrador - Mult Agents</b>) ou quando responde <b>“Não”</b> no menu da skill <b>Inatividade</b>.</li>' +
+        '<li><b>Inatividade por tempo esgotado:</b> quando a cliente simplesmente para de responder e vem da <b>Inatividade</b> sem clicar em “Não”, a Finalização <b>não envia texto adicional</b> (evitando duplicar a despedida que já saiu na Inatividade).</li>' +
+        '<li><b>Reinício automático:</b> ao concluir a etapa — com ou sem nova mensagem da cliente — os registros temporários da sessão são limpos e a conversa retorna para a skill <b>Onboarding</b>.</li>' +
+      '</ul>' +
+    '</div>' +
+    '<div class="exec-item">' +
+      '<span class="exec-tag blue">Skills conectadas</span>' +
+      '<ul>' +
+        '<li><b>Onboarding:</b> destino final após o encerramento, garantindo que uma próxima interação comece do zero.</li>' +
+        '<li><b>Inatividade:</b> disponível no fluxo caso seja acionada como regra de retorno.</li>' +
+      '</ul>' +
+    '</div>' +
+    '<div class="exec-item">' +
+      '<span class="exec-tag amber">Regras gerais de fallback e exceções</span>' +
+      '<ul>' +
+        '<li><b>Contingência geral:</b> se ocorrer qualquer erro inesperado na Finalização, o atendimento é redirecionado para a contingência (<i>atenção: no builder atual, o destino configurado ainda está com o nome legado “Globo MKT Cascata”</i>).</li>' +
+      '</ul>' +
+    '</div>';
+}
+
+function montarCarrosselOnboardingHtml(cards) {
+  return '<div class="carousel-container">' + cards.map((card) =>
+    '<div class="carousel-card">' +
+      '<img src="' + card.img + '" alt="' + card.titulo + '">' +
+      '<div class="carousel-card-body">' +
+        '<div class="carousel-card-text"><strong>' + card.titulo + '</strong><br>' + card.texto + '</div>' +
+      '</div>' +
+      '<button type="button" class="carousel-card-btn" onclick="clicarBotaoOnboarding(\'' + card.botao.replace(/'/g, "\\'") + '\')">↩ ' + card.botao + '</button>' +
+    '</div>'
+  ).join('') + '</div>';
+}
+
+function montarCarrosselVitrine(titulo, produtos, variante, bloquearAcoes) {
+  const isB = (variante === 'B');
+  const btnMais1 = isB ? 'Ver opções parecidas' : 'Sugerir mais peças';
+  const btnMais2 = isB ? 'Ver outro estilo' : 'Sugerir outro estilo';
+  const compactClass = isB ? ' compact' : '';
+
+  const acaoAdd = (i) => bloquearAcoes ? "registrarCliqueCliente('Adicionar à sacola')" : 'irParaSacola(' + i + ')';
+  const acaoDet = (i) => bloquearAcoes ? "registrarCliqueCliente('Detalhes do produto')" : 'verDetalhesDemo(' + i + ')';
+  const acaoMais1 = bloquearAcoes ? "registrarCliqueCliente('" + btnMais1 + "')" : "respostaSimplesUsuario('" + btnMais1 + "', 'Só um segundinho... estou buscando mais opções parecidas para você! ✨')";
+  const acaoMais2 = bloquearAcoes ? "registrarCliqueCliente('" + btnMais2 + "')" : "respostaSimplesUsuario('" + btnMais2 + "', 'Claro! Me conta qual estilo ou ocasião você prefere explorar agora. 😊')";
+
+  const cardsHtml = produtos.map((p, i) => {
+    const nomeExibido = isB ? truncarTexto(p.nome, 45) : p.nome;
+    const precoHtml = p.precoDe
+      ? '<div class="price' + compactClass + '"><del>' + p.precoDe + '</del> ' + p.precoPor + '</div>'
+      : '<div class="price' + compactClass + '">' + p.precoPor + '</div>';
+
+    return (
+      '<div class="carousel-card">' +
+        '<img src="' + p.img + '" alt="' + p.nome + '">' +
+        '<div class="carousel-card-body">' +
+          '<div class="carousel-card-text">' +
+            'Que tal? ✨ <strong>' + nomeExibido + '</strong>' +
+            precoHtml +
+            '<div class="sizes' + compactClass + '">Tamanhos disponíveis: ' + p.tamanhos + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="carousel-card-actions">' +
+          '<button type="button" class="carousel-card-btn" onclick="' + acaoAdd(i) + '">↩ Adicionar à sacola</button>' +
+          '<button type="button" class="carousel-card-btn" onclick="' + acaoDet(i) + '">↩ Detalhes do produto</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join('');
+
+  const cardFixo =
+    '<div class="carousel-card">' +
+      '<div class="more-banner">✨</div>' +
+      '<div class="carousel-card-body">' +
+        '<div class="carousel-card-text"><strong>Quer mais sugestões?</strong><br><br>Posso te mostrar mais peças no mesmo estilo ou procurar outro!</div>' +
+      '</div>' +
+      '<div class="carousel-card-actions">' +
+        '<button type="button" class="carousel-card-btn" onclick="' + acaoMais1 + '">↩ ' + btnMais1 + '</button>' +
+        '<button type="button" class="carousel-card-btn" onclick="' + acaoMais2 + '">↩ ' + btnMais2 + '</button>' +
+      '</div>' +
+    '</div>';
+
+  return (
+    '<div class="row in carousel-header-bub"><div class="bub"><b>' + titulo + '</b><span class="meta">19:01</span></div></div>' +
+    '<div class="carousel-container">' + cardsHtml + cardFixo + '</div>'
+  );
+}
+
+function montarMensagemAberturaHtml() {
+  const paragrafos = DADOS_ONBOARDING.textoBase.map(p => '<p>' + p + '</p>').join('');
+  return (
+    '<div class="row in">' +
+      '<div class="bub">' +
+        paragrafos +
+        '<div class="wa-quote">' + DADOS_ONBOARDING.avisoPrivacidade + '</div>' +
+        '<span class="meta">19:00</span>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function montarBolhaAudioUsuario(hora) {
+  const alturas = [6, 12, 18, 9, 15, 20, 11, 7, 16, 19, 13, 8, 17, 12, 9, 14, 7, 11, 6, 10, 8, 5];
+  const barras = alturas.map((h, i) => '<i style="height:' + h + 'px" class="' + (i < 10 ? 'played' : '') + '"></i>').join('');
+  return (
+    '<div class="row out">' +
+      '<div class="bub wa-audio-bub">' +
+        '<button type="button" class="wa-audio-play" aria-label="Reproduzir áudio">▶</button>' +
+        '<div class="wa-audio-wave">' + barras + '</div>' +
+        '<span class="wa-audio-time">0:07</span>' +
+        '<span class="meta">' + hora + ' <span class="ticks">✓✓</span></span>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function montarCardLocalizacao(lado, titulo, endereco, hora) {
+  const ticks = lado === 'out' ? ' <span class="ticks">✓✓</span>' : '';
+  return (
+    '<div class="row ' + lado + '">' +
+      '<div class="bub wa-loc-bub">' +
+        '<div class="wa-loc-map"><div class="wa-loc-pin"></div></div>' +
+        '<div class="wa-loc-caption">' +
+          (titulo ? '<strong>' + titulo + '</strong>' : '') +
+          '<span>' + endereco + '</span>' +
+          '<span class="meta">' + hora + ticks + '</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function abrirListaLojas() {
+  const body = document.getElementById('storeSheetBody');
+  body.innerHTML =
+    '<div class="wa-sheet-sec">Escolha uma loja</div>' +
+    LOJAS_DEMO.map((loja, i) => {
+      const title = truncarTituloLoja(loja.cod + ' - ' + loja.shortName);
+      const desc = truncarEnderecoLoja('[' + loja.distance + '] ' + loja.address);
+      return (
+        '<button type="button" class="wa-sheet-row" onclick="escolherLoja(' + i + ')">' +
+          '<div><b>' + title + '</b><span>' + desc + '</span></div>' +
+          '<span class="wa-radio"></span>' +
+        '</button>'
+      );
+    }).join('');
+  document.getElementById('storeSheetBackdrop').classList.add('open');
+}
+
+function fecharListaLojas() {
+  document.getElementById('storeSheetBackdrop').classList.remove('open');
+}
+
+function escolherLoja(index) {
+  if (interacaoEncerrada) return;
+  interacaoEncerrada = true;
+  fecharListaLojas();
+  desabilitarBotoesAtuais();
+
+  const loja = LOJAS_DEMO[index];
+  const title = truncarTituloLoja(loja.cod + ' - ' + loja.shortName);
+  const chat = document.getElementById('chat');
+
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">' + title + '<span class="meta">19:02 <span class="ticks">✓✓</span></span></div></div>';
+
+  simularDigitando(() => {
+    chat.innerHTML +=
+      montarCardLocalizacao('in', '', loja.address, '19:02') +
+      '<div class="row in"><div class="bub">' +
+        '<p>Confira o endereço no mapa:</p>' +
+        '<p>' + loja.name + ' [' + loja.distance + ']📍' + loja.address + '</p>' +
+        '<span class="meta">19:02</span>' +
+      '</div></div>' +
+      '<div class="row in"><div class="bub">' +
+        '<p>Se quiser receber a <b>localização de outra</b> loja é só me falar: <b>outra loja</b>.</p>' +
+        '<span class="meta">19:02</span>' +
+      '</div></div>' +
+      '<div class="row in"><div class="bub">' +
+        '<p>Também posso te mostrar as <b>novidades da última coleção</b> por aqui, que tal?</p>' +
+        '<span class="meta">19:02</span>' +
+      '</div></div>';
+  });
+}
+
+function simularDigitando(callback) {
+  if (typingTimer) clearTimeout(typingTimer);
+  const sub = document.getElementById('waSubtitle');
+  const chat = document.getElementById('chat');
+  sub.textContent = 'digitando...';
+  sub.classList.add('typing-status');
+
+  const typingEl = document.createElement('div');
+  typingEl.className = 'row in';
+  typingEl.id = 'waTyping';
+  typingEl.innerHTML =
+    '<div class="bub typing-bub">' +
+      '<span class="typing-dot"></span>' +
+      '<span class="typing-dot"></span>' +
+      '<span class="typing-dot"></span>' +
+    '</div>';
+  chat.appendChild(typingEl);
+  scrollToBottom();
+
+  typingTimer = setTimeout(() => {
+    const el = document.getElementById('waTyping');
+    if (el) el.remove();
+    sub.textContent = 'Conta comercial oficial';
+    sub.classList.remove('typing-status');
+    typingTimer = null;
+    callback();
+    scrollToBottom();
+  }, 700);
+}
+
+function desabilitarBotoesAtuais() {
+  document.querySelectorAll('.carousel-card-btn, .wa-quick-btn, .wa-inline-action button').forEach(btn => {
+    btn.disabled = true;
+  });
+}
+
+function clicarBotaoOnboarding(texto) {
+  if (interacaoEncerrada) return;
+  interacaoEncerrada = true;
+  desabilitarBotoesAtuais();
+  const chat = document.getElementById('chat');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">' + texto + '<span class="meta">19:01 <span class="ticks">✓✓</span></span></div></div>';
+  scrollToBottom();
+}
+
+function registrarCliqueCliente(texto) {
+  if (interacaoEncerrada) return;
+  interacaoEncerrada = true;
+  desabilitarBotoesAtuais();
+  const chat = document.getElementById('chat');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">' + texto + '<span class="meta">19:02 <span class="ticks">✓✓</span></span></div></div>';
+  scrollToBottom();
+}
+
+function respostaInatividade(escolha, tipo) {
+  if (interacaoEncerrada) return;
+  interacaoEncerrada = true;
+  desabilitarBotoesAtuais();
+
+  const chat = document.getElementById('chat');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">' + escolha + '<span class="meta">19:02 <span class="ticks">✓✓</span></span></div></div>';
+
+  if (tipo === 'nao') {
+    simularDigitando(() => {
+      chat.innerHTML +=
+        '<div class="row in"><div class="bub">' +
+          '<p>Parece que você não pode falar hoje, por isso vou ficando por aqui...</p>' +
+          '<p>Mas se precisar de algo é só mandar um "oi", que voltamos a conversar! 💙</p>' +
+          '<p>Até logo! 👋</p>' +
+          '<span class="meta">19:02</span>' +
+        '</div></div>';
+    });
+    return;
+  }
+
+  scrollToBottom();
+}
+
+function respostaSimplesUsuario(textoUser, textoBot) {
+  const chat = document.getElementById('chat');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">' + textoUser + '<span class="meta">19:03 <span class="ticks">✓✓</span></span></div></div>';
+  simularDigitando(() => {
+    chat.innerHTML +=
+      '<div class="row in"><div class="bub"><p>' + textoBot + '</p><span class="meta">19:03</span></div></div>';
+  });
+}
+
+function responderCarrinhoCupom() {
+  if (interacaoEncerrada) return;
+  interacaoEncerrada = true;
+  desabilitarBotoesAtuais();
+  const chat = document.getElementById('chat');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">Quero meu desconto<span class="meta">19:01 <span class="ticks">✓✓</span></span></div></div>';
+  simularDigitando(() => {
+    chat.innerHTML +=
+      '<div class="row in"><div class="bub">' +
+        '<p>Ebaaa! 🥰 Agora é só adicionar o cupom de desconto <b>{{cupomName}}</b> no seu carrinho e aproveitar! 🎟️</p>' +
+        '<p><i>20% extra em todos itens de vestuário, calçados e acessórios, exceto beleza, relógios e collabs.</i></p>' +
+        '<span class="meta">19:01</span>' +
+      '</div></div>' +
+      '<div class="row in"><div class="bub">' +
+        '<p>Quer que eu te mostre <b>como adicionar o cupom</b> de desconto na sacola?</p>' +
+        '<span class="meta">19:01</span>' +
+      '</div></div>' +
+      '<div class="wa-quick-group">' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Sim\')">↩ Sim</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Não\')">↩ Não</button>' +
+      '</div>';
+  });
+}
+
+function responderAniversario() {
+  if (interacaoEncerrada) return;
+  interacaoEncerrada = true;
+  desabilitarBotoesAtuais();
+  const chat = document.getElementById('chat');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">Quero meu desconto<span class="meta">19:01 <span class="ticks">✓✓</span></span></div></div>';
+  simularDigitando(() => {
+    chat.innerHTML +=
+      '<div class="row in"><div class="bub">' +
+        '<p>Maravilha! 😊✨</p>' +
+        '<p><b>O desconto já está aplicado ao seu CPF</b>. É só escolher seu look e aproveitar!</p>' +
+        '<p><b>Que tipo de roupa ou acessório combina com seu estilo?</b></p>' +
+        '<span class="meta">19:01</span>' +
+      '</div></div>';
+  });
+}
+
+function verDetalhesDemo(idx) {
+  const p = PRODUTOS_DEMO[idx] || PRODUTOS_DEMO[0];
+  const chat = document.getElementById('chat');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">Detalhes do produto<span class="meta">19:02 <span class="ticks">✓✓</span></span></div></div>';
+  simularDigitando(() => {
+    chat.innerHTML +=
+      '<div class="row in"><div class="bub img-only"><img src="' + p.img + '" alt="' + p.nome + '"><span class="meta">19:02</span></div></div>' +
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>⭐ 4,6 estrelas<br><b>' + p.nome + '</b><br>💰 De <del>' + (p.precoDe || p.precoPor) + '</del> ' + p.precoPor + ' à vista ou em <b>4x sem juros</b> no C&amp;A Pay</p>' +
+          '<p>📏 <b>Tamanhos disponíveis:</b> ' + p.tamanhos + '<br><b>Cores:</b> vinho, preto e off-white</p>' +
+          '<p>✔ Tecido acetinado com brilho sutil e toque macio.<br>✔ Modelagem acinturada com caimento leve e confortável.</p>' +
+          '<p><b>Sugestão de uso:</b> combine com sandálias rasteiras no dia a dia ou salto para ocasiões especiais.<br><b>Composição:</b> 78% algodão, 22% poliéster</p>' +
+          '<span class="meta">19:02</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="row in"><div class="bub"><p>Escolha uma opção para continuar:</p><span class="meta">19:02</span></div></div>' +
+      '<div class="wa-quick-group">' +
+        '<button type="button" class="wa-quick-btn" onclick="irParaSacola(' + idx + ')">↩ Adicionar à sacola</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Buscar similares\')">↩ Buscar similares</button>' +
+      '</div>';
+  });
+}
+
+function irParaSacola() {
+  const chat = document.getElementById('chat');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">Adicionar à sacola<span class="meta">19:02 <span class="ticks">✓✓</span></span></div></div>';
+  simularDigitando(() => {
+    chat.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>Ótimo! Antes de colocar na sua sacola preciso só que você <b>selecione o tamanho que prefere.</b></p>' +
+          '<p>Toque no botão “selecionar tamanho” aqui embaixo para abrir as opções.</p>' +
+          '<div class="wa-quote">Caso não encontre o seu tamanho, selecione a opção “Buscar outro tamanho” ou digite o tamanho que você precisa.</div>' +
+          '<div class="wa-inline-action"><button type="button" onclick="abrirListaTamanhos()">☰ Selecionar tamanho</button></div>' +
+          '<span class="meta">19:02</span>' +
+        '</div>' +
+      '</div>';
+  });
+}
+
+function abrirListaTamanhos() {
+  document.getElementById('sizeSheetBackdrop').classList.add('open');
+}
+
+function fecharListaTamanhos() {
+  document.getElementById('sizeSheetBackdrop').classList.remove('open');
+}
+
+function escolherTamanho(tamanho) {
+  fecharListaTamanhos();
+  const chat = document.getElementById('chat');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">' + tamanho + '<span class="meta">19:03 <span class="ticks">✓✓</span></span></div></div>';
+
+  if (tamanho === 'Buscar outro tamanho') {
+    scrollToBottom();
+    return;
+  }
+
+  simularDigitando(() => {
+    chat.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub"><p>✅ <b>Prontinho, a peça está na sua sacola!</b></p><p>Agora é só escolher o próximo passo.</p><span class="meta">19:03</span></div>' +
+      '</div>' +
+      '<div class="wa-quick-group">' +
+        '<button type="button" class="wa-quick-btn" onclick="exibirResumoSacola(\'' + tamanho + '\')">↩ Exibir Sacola</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Completar o look\')">↩ Completar o look</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Buscar lojas\')">↩ Buscar lojas</button>' +
+      '</div>';
+  });
+}
+
+function exibirResumoSacola(tamanho) {
+  const chat = document.getElementById('chat');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">Exibir Sacola<span class="meta">19:04 <span class="ticks">✓✓</span></span></div></div>';
+  simularDigitando(() => {
+    chat.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub"><p><b>🛍️ Sua sacola (1 item)</b></p><p>1x <b>Vestido curto feminino acetinado decote v vinho</b><br>Tam. ' + tamanho + ' | Cor: Vinho<br>R$ 99,99</p><span class="meta">19:04</span></div>' +
+      '</div>' +
+      '<div class="row in"><div class="bub"><p>💰 <b>Subtotal:</b> R$ 99,99</p><span class="meta">19:04</span></div></div>' +
+      '<div class="wa-quick-group">' +
+        '<button type="button" class="wa-quick-btn" onclick="finalizarCompraDemo()">↩ Finalizar compra</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Editar sacola\')">↩ Editar sacola</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Buscar outro produto\')">↩ Buscar outro produto</button>' +
+      '</div>';
+  });
+}
+
+function finalizarCompraDemo() {
+  const chat = document.getElementById('chat');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">Finalizar compra<span class="meta">19:05 <span class="ticks">✓✓</span></span></div></div>';
+  simularDigitando(() => {
+    chat.innerHTML +=
+      '<div class="row in">' +
+        '<div class="bub">' +
+          '<p>✅ <b>Sua sacola está pronta!</b></p>' +
+          '<p>Agora é só <b>tocar no botão abaixo</b> para ser direcionado para o <b>site ou app da C&amp;A</b> para concluir sua compra.</p>' +
+          '<p>Lá você poderá calcular o frete, escolher endereço de entrega e definir a forma de pagamento.</p>' +
+          '<p>💰 <b>Subtotal:</b> R$ 99,99</p>' +
+          '<div class="wa-inline-action"><a href="https://www.cea.com.br" target="_blank" rel="noopener">↗ Pagar no App/Site</a></div>' +
+          '<span class="meta">19:05</span>' +
+        '</div>' +
+      '</div>';
+  });
+}
+
+function enviarMensagem() {
+  const input = document.getElementById('waNativeInput');
+  const texto = input.value.trim();
+  if (!texto || interacaoEncerrada) return;
+  input.value = '';
+
+  const chat = document.getElementById('chat');
+  const seguro = texto.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  chat.innerHTML +=
+    '<div class="row out"><div class="bub">' + seguro + '<span class="meta">19:05 <span class="ticks">✓✓</span></span></div></div>';
+
+  desabilitarBotoesAtuais();
+  interacaoEncerrada = true;
+  scrollToBottom();
+}
+
+function scrollToBottom() {
+  setTimeout(() => {
+    const chat = document.getElementById('chat');
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  }, 50);
+}
+
+function reiniciar() {
+  if (typingTimer) {
+    clearTimeout(typingTimer);
+    typingTimer = null;
+  }
+  interacaoEncerrada = false;
+  fecharListaTamanhos();
+  fecharListaLojas();
+
+  const sub = document.getElementById('waSubtitle');
+  sub.textContent = 'Conta comercial oficial';
+  sub.classList.remove('typing-status');
+
+  const input = document.getElementById('waNativeInput');
+  if (input) input.value = '';
+
+  renderizarPainelDireito();
+  const chat = document.getElementById('chat');
+  const caminho = caminhoPorSkill[skillAtual];
+
+  if (skillAtual === 'onboarding') {
+    const cards = caminho === 'fluxoB' ? DADOS_ONBOARDING.fluxoB.cards : DADOS_ONBOARDING.fluxoA.cards;
+    chat.innerHTML =
+      '<div class="day">Hoje</div>' +
+      '<div class="row out"><div class="bub">Oi<span class="meta">19:00 <span class="ticks">✓✓</span></span></div></div>' +
+      montarMensagemAberturaHtml() +
+      montarCarrosselOnboardingHtml(cards);
+
+    if (caminho === 'audio') {
+      desabilitarBotoesAtuais();
+      interacaoEncerrada = true;
+      chat.innerHTML += montarBolhaAudioUsuario('19:01');
+      simularDigitando(() => {
+        chat.innerHTML +=
+          '<div class="row in"><div class="bub"><p>Recebi seu áudio!<br>Um instante, por favor — já retorno com a resposta.</p><span class="meta">19:01</span></div></div>';
+      });
+    } else {
+      scrollToBottom();
+    }
+    return;
+  }
+
+  if (skillAtual === 'orquestrador') {
+    if (caminho === 'vitrineA') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row out"><div class="bub">Buscar looks<span class="meta">19:00 <span class="ticks">✓✓</span></span></div></div>' +
+        '<div class="row in"><div class="bub"><p>Perfeito! Para eu te mostrar opções certeiras, você procura algo feminino ou masculino?<br>E tem algum estilo em mente — mais casual, social, festa? Se quiser, pode me enviar uma imagem de referência também.</p><span class="meta">19:00</span></div></div>' +
+        '<div class="row out"><div class="bub">Quero um vestido feminino para festa<span class="meta">19:01 <span class="ticks">✓✓</span></span></div></div>' +
+        '<div class="row in"><div class="bub"><p>Só um segundinho...</p><p>Estou localizando as opções disponíveis.</p><span class="meta">19:01</span></div></div>' +
+        montarCarrosselVitrine('Vestidos para Festa', PRODUTOS_DEMO, 'A', false);
+    } else if (caminho === 'vitrineB') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row out"><div class="bub">Buscar looks<span class="meta">19:00 <span class="ticks">✓✓</span></span></div></div>' +
+        '<div class="row in"><div class="bub"><p>Perfeito! Para eu te mostrar opções certeiras, você procura algo feminino ou masculino?<br>E tem algum estilo em mente — mais casual, social, festa? Se quiser, pode me enviar uma imagem de referência também.</p><span class="meta">19:00</span></div></div>' +
+        '<div class="row out"><div class="bub">Quero um vestido feminino para festa<span class="meta">19:01 <span class="ticks">✓✓</span></span></div></div>' +
+        montarCarrosselVitrine('Vestidos para Festa', PRODUTOS_DEMO, 'B', false) +
+        montarCarrosselVitrine('Para completar o look', COMPLEMENTOS_DEMO, 'B', false);
+    } else if (caminho === 'buscaImagem') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row out"><div class="bub">Buscar por imagem<span class="meta">19:00 <span class="ticks">✓✓</span></span></div></div>' +
+        '<div class="row in"><div class="bub"><p>Só consigo identificar fotos de produtos de moda. Pode me enviar a imagem da peça que você quer encontrar?</p><span class="meta">19:00</span></div></div>' +
+        '<div class="row out"><div class="bub img-only"><img src="' + PRODUTOS_DEMO[0].img + '" alt="Foto enviada"><span class="meta">19:01 <span class="ticks">✓✓</span></span></div></div>' +
+        '<div class="row in"><div class="bub"><p>Só um segundinho...</p><p>Estou localizando as opções disponíveis.</p><span class="meta">19:01</span></div></div>' +
+        montarCarrosselVitrine('Peças parecidas com a imagem enviada', PRODUTOS_DEMO, 'A', false);
+    } else if (caminho === 'detalhes') {
+      const p = PRODUTOS_DEMO[0];
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row out"><div class="bub">Detalhes do produto<span class="meta">19:01 <span class="ticks">✓✓</span></span></div></div>' +
+        '<div class="row in"><div class="bub img-only"><img src="' + p.img + '" alt="' + p.nome + '"><span class="meta">19:01</span></div></div>' +
+        '<div class="row in">' +
+          '<div class="bub">' +
+            '<p>⭐ 4,6 estrelas<br><b>' + p.nome + '</b><br>💰 De <del>' + p.precoDe + '</del> ' + p.precoPor + ' à vista ou em <b>4x sem juros</b> no C&amp;A Pay</p>' +
+            '<p>📏 <b>Tamanhos disponíveis:</b> ' + p.tamanhos + '<br><b>Cores:</b> vinho, preto e off-white</p>' +
+            '<p>✔ Confeccionado em tecido plano acetinado, com brilho sutil e toque macio.<br>✔ Modelagem curta e acinturada com caimento evasê.</p>' +
+            '<p><b>Sugestão de uso:</b> combine com sandálias rasteiras para o dia a dia, ou aposte em salto para ocasiões especiais.<br><b>Composição:</b> 78% algodão, 22% poliéster</p>' +
+            '<span class="meta">19:01</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="row in"><div class="bub"><p>Escolha uma opção para continuar:</p><span class="meta">19:01</span></div></div>' +
+        '<div class="wa-quick-group">' +
+          '<button type="button" class="wa-quick-btn" onclick="irParaSacola(0)">↩ Adicionar à sacola</button>' +
+          '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Buscar similares\')">↩ Buscar similares</button>' +
+          '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Ver mais fotos\')">↩ Ver mais fotos</button>' +
+        '</div>';
+    } else if (caminho === 'sacola') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row out"><div class="bub">Adicionar à sacola<span class="meta">19:02 <span class="ticks">✓✓</span></span></div></div>' +
+        '<div class="row in">' +
+          '<div class="bub">' +
+            '<p>Ótimo! Antes de colocar na sua sacola preciso só que você <b>selecione o tamanho que prefere.</b></p>' +
+            '<p>Toque no botão “selecionar tamanho” aqui embaixo para abrir as opções.</p>' +
+            '<div class="wa-quote">Caso não encontre o seu tamanho, selecione a opção “Buscar outro tamanho” ou digite o tamanho que você precisa.</div>' +
+            '<div class="wa-inline-action"><button type="button" onclick="abrirListaTamanhos()">☰ Selecionar tamanho</button></div>' +
+            '<span class="meta">19:02</span>' +
+          '</div>' +
+        '</div>';
+    } else if (caminho === 'faq') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row out"><div class="bub">Como funciona o prazo de troca?<span class="meta">19:00 <span class="ticks">✓✓</span></span></div></div>' +
+        '<div class="row in">' +
+          '<div class="bub">' +
+            '<p>Você pode solicitar a troca ou devolução pelos canais oficiais da C&amp;A (site ou aplicativo) dentro do prazo informado na política vigente da loja. 😊</p>' +
+            '<p>Consegui te ajudar com essa informação?</p>' +
+            '<span class="meta">19:00</span>' +
+          '</div>' +
+        '</div>';
+    }
+    scrollToBottom();
+    return;
+  }
+
+  /* ================= EXIBIR CUPOM ================= */
+  if (skillAtual === 'exibircupom') {
+    chat.innerHTML =
+      '<div class="day">Hoje</div>' +
+      '<div class="row in"><div class="bub">' +
+        '<p>Encontrei <b>cupons de desconto</b> disponíveis para você! 🏷️</p>' +
+        '<p><i>Os descontos são válidos para uma seleção especial de itens.</i></p>' +
+        '<p>Consulte as regras para aproveitar as promoções: <a class="wa-link" href="https://www.cea.com.br/cupons-de-desconto" target="_blank" rel="noopener">https://www.cea.com.br/cupons-de-desconto</a></p>' +
+        '<span class="meta">19:00</span>' +
+      '</div></div>' +
+      '<div class="row in"><div class="bub"><p>BELEZA20</p><span class="meta">19:00</span></div></div>' +
+      '<div class="row in"><div class="bub"><p>MAISLOOK</p><span class="meta">19:00</span></div></div>' +
+      '<div class="row in"><div class="bub"><p>JEANS</p><span class="meta">19:00</span></div></div>' +
+      '<div class="row in"><div class="bub">' +
+        '<p>Para <b>aplicar a promoção</b>, copie o código e cole na área de cupons na sacola no app ou site. 🛍️ ✨</p>' +
+        '<span class="meta">19:00</span>' +
+      '</div></div>';
+    scrollToBottom();
+    return;
+  }
+
+  if (skillAtual === 'geolocalizacao') {
+    const msgInicialGeo =
+      '<div class="row in"><div class="bub">' +
+        '<p>Já vejo isso pra você! 😉</p>' +
+        '<p>Compartilha comigo a sua <b>“localização atual”</b> pelo WhatsApp, para eu encontrar as <b>lojas mais próximas</b>.</p>' +
+        '<p>Ou me passa o <b>seu CEP</b>, neste formato aqui: 01001000</p>' +
+        '<span class="meta">19:00</span>' +
+      '</div></div>';
+
+    const msgListaLojas =
+      '<div class="row in"><div class="bub">' +
+        '<p><b>Lojas</b><br>Aqui estão as lojas mais próximas 👇</p>' +
+        '<div class="wa-inline-action"><button type="button" onclick="abrirListaLojas()">☰ Selecionar</button></div>' +
+        '<span class="meta">19:01</span>' +
+      '</div></div>';
+
+    if (caminho === 'geoCep') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        msgInicialGeo +
+        '<div class="row out"><div class="bub">01451000<span class="meta">19:01 <span class="ticks">✓✓</span></span></div></div>' +
+        '<div class="row in"><div class="bub"><p>Recebido, só um minutinho...</p><span class="meta">19:01</span></div></div>' +
+        msgListaLojas;
+    } else if (caminho === 'geoLocation') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        msgInicialGeo +
+        montarCardLocalizacao('out', 'Localização atual', 'Av. Brigadeiro Faria Lima - São Paulo, SP', '19:01') +
+        '<div class="row in"><div class="bub"><p>Recebido, estou localizando o endereço que você passou.</p><span class="meta">19:01</span></div></div>' +
+        msgListaLojas;
+    }
+    scrollToBottom();
+    return;
+  }
+
+  /* ================= ALGO MAIS ================= */
+  if (skillAtual === 'algomais') {
+    chat.innerHTML =
+      '<div class="day">Hoje</div>' +
+      '<div class="row in"><div class="bub"><p>Posso te ajudar em mais alguma coisa? 😊</p><span class="meta">19:00</span></div></div>' +
+      '<div class="wa-quick-group">' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Sim\')">↩ Sim</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Não\')">↩ Não</button>' +
+      '</div>';
+    scrollToBottom();
+    return;
+  }
+
+  /* ================= PESQUISAS (CSAT Hotjar) ================= */
+  if (skillAtual === 'pesquisas') {
+    if (caminho === 'csatHotjar') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p><b>Avalie a sua experiência com a nossa IA Assistente de Moda</b> ❤️<br>A sua resposta nos ajuda a melhorar, não se preocupe que é rápido e fácil.</p>' +
+          '<div class="wa-inline-action"><a href="https://surveys.hotjar.com/610fb016-090c-4a71-9bd3-ee4e56e9f873" target="_blank" rel="noopener">↗ Avaliar experiência</a></div>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Adorei falar com você! A qualquer momento posso te ajudar a encontrar outro produto ou look, é só me falar.</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>';
+    } else if (caminho === 'csatAgradece') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p><b>Obrigada por contar pra gente como foi sua compra!</b> 💙</p>' +
+          '<p>Seu feedback ajuda a C&amp;A a deixar o atendimento pelo WhatsApp ainda mais fácil e prático.</p>' +
+          '<span class="meta">19:01</span>' +
+        '</div></div>';
+    }
+    scrollToBottom();
+    return;
+  }
+
+  /* ================= CASCATA ================= */
+  if (skillAtual === 'cascata') {
+    if (caminho === 'cascMidia') {
+      chat.innerHTML =
+        '<div class="day">Figurinha · [E.12.0.0]</div>' +
+        '<div class="row in"><div class="bub"><p>Ops... Não consigo compreender figurinhas. 😅 Vamos tentar de novo.</p><span class="meta">19:00</span></div></div>' +
+        '<div class="day">Imagem · [E.13.0.0]</div>' +
+        '<div class="row in"><div class="bub"><p>Lamento, mas não consigo interpretar imagens. 🥲 Vamos tentar novamente.</p><span class="meta">19:00</span></div></div>' +
+        '<div class="day">Vídeo · [E.11.0.0]</div>' +
+        '<div class="row in"><div class="bub"><p>Desculpe, mas ainda não consigo compreender vídeos. 😥 Vamos tentar de novo.</p><span class="meta">19:00</span></div></div>' +
+        '<div class="day">Vídeo (Instagram) · [E.0.0.0]</div>' +
+        '<div class="row in"><div class="bub"><p>Xiii... não consegui entender sua última mensagem 😅 Que tal digitar um texto?</p><span class="meta">19:00</span></div></div>' +
+        '<div class="day">Áudio · [E.3.0.0]</div>' +
+        '<div class="row in"><div class="bub"><p>Ops, ainda não consigo ouvir mensagens de áudio. 😥 Vamos tentar de novo.</p><span class="meta">19:00</span></div></div>';
+    } else if (caminho === 'cascBot') {
+      chat.innerHTML =
+        '<div class="day">1ª ocorrência · [MSG] bot x bot</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Ops, detector de robôs ativado! 🤖</p>' +
+          '<p>Para continuar, confirme que você é uma pessoa clicando no botão abaixo.</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="wa-quick-group">' +
+          '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Não sou robô\')">↩ Não sou robô</button>' +
+        '</div>' +
+        '<div class="day">2ª+ ocorrência · [MSG] bot x bot</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Acho que a gente entrou no piloto automático de novo!</p>' +
+          '<p>Para seguirmos com seu atendimento, preciso só que você confirme que é uma pessoa clicando aqui 👇</p>' +
+          '<span class="meta">19:01</span>' +
+        '</div></div>' +
+        '<div class="wa-quick-group">' +
+          '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Não sou robô\')">↩ Não sou robô</button>' +
+        '</div>';
+    } else if (caminho === 'cascErro') {
+      chat.innerHTML =
+        '<div class="day">Até 3 tentativas · [E.2.0.0]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Ops... não consegui entender.</p>' +
+          '<p>Vamos tentar novamente, tá bem?</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="day">Acima de 3 tentativas · [E.9.0.0]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Poxa, eu realmente não estou conseguindo entender. 😢</p>' +
+          '<p>Vamos finalizar seu atendimento. Você pode tentar novamente mais tarde.</p>' +
+          '<span class="meta">19:02</span>' +
+        '</div></div>';
+    }
+    scrollToBottom();
+    return;
+  }
+
+  if (skillAtual === 'inatividade') {
+    const botoesSimNao =
+      '<div class="wa-quick-group">' +
+        '<button type="button" class="wa-quick-btn" onclick="respostaInatividade(\'Sim\', \'sim\')">↩ Sim</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="respostaInatividade(\'Não\', \'nao\')">↩ Não</button>' +
+      '</div>';
+
+    const botoesInicio =
+      '<div class="wa-quick-group">' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Buscar mais produtos\')">↩ Buscar mais produtos</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Ver minha sacola\')">↩ Ver minha sacola</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Finalizar compra\')">↩ Finalizar compra</button>' +
+      '</div>';
+
+    const botoesSacolaSimples =
+      '<div class="wa-quick-group">' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Ir pra sacola\')">↩ Ir pra sacola</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Finalizar compra\')">↩ Finalizar compra</button>' +
+      '</div>';
+
+    const botoesSacolaCompleto =
+      '<div class="wa-quick-group">' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Buscar mais produtos\')">↩ Buscar mais produtos</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Ir pra sacola\')">↩ Ir pra sacola</button>' +
+        '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Finalizar compra\')">↩ Finalizar compra</button>' +
+      '</div>';
+
+    if (caminho === 'inatCompra') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row in"><div class="bub"><p>Olá! Notamos que você não finalizou a sua compra. 🛍</p><p><b>Deseja continuar?</b></p><span class="meta">19:00</span></div></div>' +
+        botoesSimNao;
+    } else if (caminho === 'inatGeral') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row in"><div class="bub"><p>Olá! Notamos que faz um tempo que você não responde.</p><p><b>Deseja continuar a nossa conversa?</b></p><span class="meta">19:00</span></div></div>' +
+        botoesSimNao;
+    } else if (caminho === 'inatCampanha') {
+      chat.innerHTML =
+        '<div class="day">Vigência até 27/11/2026</div>' +
+        '<div class="row in"><div class="bub"><p>{{nome}}, não encontrou os seus favoritos? 🛍️</p><p>Posso te ajudar a encontrar as melhores peças e montar looks para você aproveitar o seu novo limite nesta <b>Black Friday</b>.</p><p>Deseja continuar agora?</p><span class="meta">19:00</span></div></div>' +
+        botoesSimNao;
+    } else if (caminho === 'inatCarOnboarding') {
+      chat.innerHTML =
+        '<div class="day">Toque 1 · Após 45 min sem resposta</div>' +
+        '<div class="row in"><div class="bub"><p>Notei que você <b>ainda não usou seu cupom</b> LEVA20... 🤔</p><p>Me fala o que precisa, seu <b>estilo ou ocasião especial</b> que te ajudo escolher uma peça ou montar um look completo pra você arrasar por aí! ✨</p><p>Não vai perder esta chance, hein!</p><span class="meta">12:45</span></div></div>' +
+        '<div class="row in"><div class="bub"><p>Você quer explorar <b>outros produtos</b> ou prefere ir direto pra sua <b>sacola</b>?</p><span class="meta">12:45</span></div></div>' +
+        botoesInicio +
+        '<div class="day">Toque 2 · Após 2h sem resposta</div>' +
+        '<div class="row in"><div class="bub"><p>Pena que o seu cupom LEVA20 é por <b>tempo limitado</b>... ⌛</p><p>A coleção está <b>linda</b>, que tal se deixar surpreender e aproveitar? 🤩</p><span class="meta">14:45</span></div></div>' +
+        '<div class="row in"><div class="bub"><p>O que você quer fazer agora?</p><span class="meta">14:45</span></div></div>' +
+        botoesInicio +
+        '<div class="day">Toque 3 · Após 5h sem resposta</div>' +
+        '<div class="row in"><div class="bub"><p>Muita gente está usando o cupom de desconto para garantir os favoritos da coleção! 👗 👚</p><p><b>Só falta você</b>!</p><span class="meta">19:45</span></div></div>' +
+        '<div class="row in"><div class="bub"><p>Adicione o seu cupom <b>LEVA20 agora</b> na sacola e garanta o seu desconto.</p><span class="meta">19:45</span></div></div>' +
+        botoesInicio;
+    } else if (caminho === 'inatCarPesquisa') {
+      chat.innerHTML =
+        '<div class="day">Toque 1 · Após 30 min sem resposta</div>' +
+        '<div class="row in"><div class="bub"><p>Só <b>falta você aproveitar</b> o seu cupom de desconto! 😉</p><p>Quer uma ajudinha pra escolher?</p><span class="meta">12:30</span></div></div>' +
+        montarCarrosselVitrine('Vestidos para Festa', PRODUTOS_DEMO, 'A', true) +
+        '<div class="day">Toque 2 · Após 2h sem resposta</div>' +
+        '<div class="row in"><div class="bub"><p>Vi que você buscou novos produtos mas <b>ainda não</b> colocou na sacola...</p><p>Já decidiu quais levar? 💙</p><p>Se preferir <b>fechar a sacola</b> do jeito que está é só tocar no botão abaixo 👇</p><span class="meta">14:30</span></div></div>' +
+        '<div class="wa-quick-group">' +
+          '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Finalizar compra\')">↩ Finalizar compra</button>' +
+        '</div>' +
+        '<div class="day">Toque 3 · Após 4h sem resposta</div>' +
+        '<div class="row in"><div class="bub"><p>Só não esquece que o seu <b>cupom LEVA20</b> de desconto é por tempo <b>limitado</b>!🚀</p><p>A coleção está imperdível, não deixe pra depois! 💙</p><span class="meta">18:30</span></div></div>' +
+        '<div class="row in"><div class="bub"><p>O que você quer fazer agora?</p><span class="meta">18:30</span></div></div>' +
+        botoesInicio;
+    } else if (caminho === 'inatCarSacola') {
+      chat.innerHTML =
+        '<div class="day">Toque 1 · Após 30 min sem resposta</div>' +
+        '<div class="row in"><div class="bub"><p>Sua sacola ficou linda e seu cupom de desconto já está garantido! 💙</p><p>Com tanta notícia boa, agora é só <b>correr pra garantir</b> tudo o que você escolheu!</p><span class="meta">12:30</span></div></div>' +
+        '<div class="row in"><div class="bub"><p>Que tal aplicar o cupom <b>LEVA20</b> agora?</p><p>Se quiser, confira antes como está a sua sacola.</p><span class="meta">12:30</span></div></div>' +
+        botoesSacolaSimples +
+        '<div class="day">Toque 2 · Após 2h sem resposta</div>' +
+        '<div class="row in"><div class="bub"><p>Notei que você ainda <b>não finalizou</b> sua compra, mesmo com um <b>cupom</b> para usar. 🤔</p><p>Lembre que este desconto vai <b>expirar em breve</b>! ⌛</p><p>Adicione seu cupom <b>LEVA20</b> enquanto ainda dá tempo!</p><span class="meta">14:30</span></div></div>' +
+        '<div class="row in"><div class="bub"><p>O que você quer fazer agora?</p><span class="meta">14:30</span></div></div>' +
+        botoesSacolaSimples +
+        '<div class="day">Toque 3 · Após 3h sem resposta</div>' +
+        '<div class="row in"><div class="bub"><p>Um oportunidade como esta não aparece todo dia: <b>looks perfeitos + dicas de moda no WhatsApp + desconto na mão</b> 🤩</p><p>E até a sua sacola já está prontinha... 🛍️</p><p>Bora aproveitar pra não se arrepender depois?</p><span class="meta">17:30</span></div></div>' +
+        '<div class="row in"><div class="bub"><p>Como prefere continuar?</p><span class="meta">17:30</span></div></div>' +
+        botoesSacolaCompleto;
+    }
+    scrollToBottom();
+    return;
+  }
+
+  if (skillAtual === 'finalizacao') {
+    if (caminho === 'finPadrao') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Adorei falar com você! 💙</p>' +
+          '<p>Se precisar de ajuda ou quiser descobrir as novidades da C&amp;A, é só me mandar um “Oi”, tá bem?</p>' +
+          '<p>Até logo! 👋</p>' +
+          '<span class="meta">19:05</span>' +
+        '</div></div>';
+    } else if (caminho === 'finInatNao') {
+      chat.innerHTML =
+        '<div class="day">Hoje</div>' +
+        '<div class="row out"><div class="bub">Não<span class="meta">19:04 <span class="ticks">✓✓</span></span></div></div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Adorei falar com você! 💙</p>' +
+          '<p>Se precisar de ajuda ou quiser descobrir as novidades da C&amp;A, é só me mandar um “Oi”, tá bem?</p>' +
+          '<p>Até logo! 👋</p>' +
+          '<span class="meta">19:05</span>' +
+        '</div></div>';
+    }
+    scrollToBottom();
+    return;
+  }
+
+  /* ================= NOTIFICAÇÕES ATIVAS ================= */
+  if (skillAtual === 'notificacoes') {
+    if (caminho === 'naConfirmacaoPagto') {
+      chat.innerHTML =
+        '<div class="day">Template WABA · [P.1.0.0]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p><b>Parabéns! Sua compra foi concluída com sucesso.</b> ✅</p>' +
+          '<p>Status do pedido: <b>{{1}}</b><br>Valor total: <b>{{2}}</b></p>' +
+          '<p>Agora é com a gente! Em breve você vai receber todas as atualizações no e-mail cadastrado na sua conta. Se quiser realizar uma nova compra, é só me chamar por aqui. 😉</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>';
+    } else if (caminho === 'naColecaoJeans') {
+      chat.innerHTML =
+        '<div class="day">Template WABA · P.2.0.0</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p><b>Quem encontra o look, sente!</b> 👖✨</p>' +
+          '<p>A nova coleção de verão C&amp;A chegou com peças incríveis em jeans e muito mais. 💙 🔥</p>' +
+          '<p>E tem promoção especial em itens selecionados, só por tempo limitado!</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="wa-quick-group">' +
+          '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Quero ver a coleção\')">↩ Quero ver a coleção</button>' +
+          '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Ver as ofertas\')">↩ Ver as ofertas</button>' +
+        '</div>';
+    } else if (caminho === 'naSemanaJeans') {
+      chat.innerHTML =
+        '<div class="day">Template WABA · [P.8.0.0]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p><b>Semana Jeans C&amp;A chegou!</b>👖✨</p>' +
+          '<p>Oi, {{1}}!</p>' +
+          '<p>A nova coleção que celebra o jeans mais icônico do Brasil acaba de chegar!</p>' +
+          '<p>E como sua <i>Personal Shopper</i>, me inspirei no seu histórico de compras para selecionar as novidades que têm tudo a ver com você. 💙</p>' +
+          '<p>Confira as opções e explore diferentes modelagens:</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="wa-quick-group">' +
+          '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Ver produtos\')">↩ Ver produtos</button>' +
+        '</div>';
+    } else if (caminho === 'naCarrinhoCupom') {
+      chat.innerHTML =
+        '<div class="day">Template WABA · [P.9.1.1 → P.9.1.6]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p><b>Não perca o desconto na sua sacola C&amp;A</b></p>' +
+          '<p>Oi, {{1}}! Seus looks favoritos estão te esperando! ✨</p>' +
+          '<p>Queremos te dar uma ajudinha extra e preparamos um <b>CUPOM DE 20% DE DESCONTO</b>.</p>' +
+          '<p><b>LINK DO CARRINHO:</b> https://www.cea.com.br/checkout?{{2}}</p>' +
+          '<p>Clique no botão abaixo para pegar o seu cupom.</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="wa-quick-group">' +
+          '<button type="button" class="wa-quick-btn" onclick="responderCarrinhoCupom()">↩ Quero meu desconto</button>' +
+        '</div>';
+    } else if (caminho === 'naAniversario') {
+      chat.innerHTML =
+        '<div class="day">Template WABA · [P.6.0.0 → P.6.0.1]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p><b>Aproveite 10% OFF no seu aniversário!</b> 🎉</p>' +
+          '<p>Falta pouco pro seu aniversário e para celebrar, você tem <b>10% OFF</b> exclusivo em toda a C&amp;A <i>(lojas, site e aqui no WhatsApp)</i>. *válido para compras acima de R$100 para clientes AMA e R$200 para os demais</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="wa-quick-group">' +
+          '<button type="button" class="wa-quick-btn" onclick="responderAniversario()">↩ Quero meu desconto</button>' +
+        '</div>';
+    } else if (caminho === 'naLimiteTemp') {
+      chat.innerHTML =
+        '<div class="day">Template WABA · [NLT.1.0.0 → LT.1.0.0]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Olá, <b>{{1}}</b>, tudo bem? Este é um lembrete que seu limite disponível foi atualizado temporariamente para <b>R$ {{2}}</b>, com validade até <b>{{3}}</b>.</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>{{contact.extras.1}}, seu limite de <b>R$ {{contact.extras.2}}</b> no C&amp;A Pay já está liberado até <b>{{contact.extras.3}}</b>.</p>' +
+          '<p>Que tal aproveitar esta oportunidade para escolher <b>presentes de Natal</b> e encontrar tudo para celebrar essa época especial? 🎄🎁</p>' +
+          '<p>Me conta o que está procurando que vou te mostrar as melhores opções!</p>' +
+          '<span class="meta">19:01</span>' +
+        '</div></div>';
+    } else if (caminho === 'naDataDupla12') {
+      chat.innerHTML =
+        '<div class="day">Template WABA · [DD.1.0.0 → DD.1.2.0]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Fim de ano é tempo de celebrar, presentear e brilhar nas festas! O <b>12/12 da C&amp;A</b> chegou para deixar tudo ainda mais especial, {{1}}. 🎁✨ Antecipe suas escolhas e receba primeiro as melhores ofertas da data dupla. Libere seu cupom agora: 👇</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Escolha perfeita, {{1}}! Aproveite agora as peças com <b>35% OFF</b> aplicando o cupom <b>12DO12</b> até o dia <b>14/12</b>! 🎄🛍️</p>' +
+          '<span class="meta">19:01</span>' +
+        '</div></div>' +
+        '<div class="day">Após 14/12 · [DD.1.2.1]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>O 12/12 terminou, {{contact.extras.1}}! ⏰</p>' +
+          '<p>Mas que tal explorar outras novidades por aqui? 👀✨</p>' +
+          '<span class="meta">19:02</span>' +
+        '</div></div>' +
+        '<div class="wa-quick-group">' +
+          '<button type="button" class="wa-quick-btn" onclick="registrarCliqueCliente(\'Explorar novidades\')">↩ Explorar novidades</button>' +
+        '</div>';
+    } else if (caminho === 'naBlackFriday') {
+      chat.innerHTML =
+        '<div class="day">Template WABA · [NBF.1.0.0 → NBF.1.1.0]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>A <b>Black Friday</b> da C&amp;A está imperdível e essa oportunidade é por tempo limitado, {{1}}! ⏰🔥 Na compra de <b>3 ou mais peças de etiqueta vermelha</b>, você garante <b>+10% OFF extra</b> sobre os itens remarcados, pagando com <b>C&amp;A Pay</b>! 💳✨ Garanta seus looks favoritos e aproveite essa condição especial! 🏃‍♀️</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Perfeito! Veja os endereços e horários da <b>C&amp;A mais próxima de você</b> e corra para aproveitar as melhores ofertas de etiqueta vermelha! 🔥</p>' +
+          '<span class="meta">19:01</span>' +
+        '</div></div>';
+    } else if (caminho === 'naSazonais') {
+      chat.innerHTML =
+        '<div class="day">Páscoa · [NA] P.10.0.0</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p>Olá! Já imaginou ter uma <b>Personal Shopper</b> disponível 24 horas no seu celular? ✨ Do look para um <b>date de última hora</b> à produção perfeita para o <b>Almoço de Páscoa</b>, eu crio combinações que refletem o seu estilo e a ocasião. <b>É só me dizer onde você vai — o look ideal eu faço acontecer.</b> 😉</p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="day">Dia das Mães · [OC.1.0.0]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p><b>Ser mãe é viver muitos encontros</b>... com os filhos, com novas versões de si mesma e até com aquele tempinho só dela. ✨ <b>Neste Dia das Mães, a C&amp;A tem o presente perfeito</b> pra cada momento dessa jornada: tudo com atitude, conforto e personalidade, do jeitinho que ela merece. Porque todo encontro merece um look à altura. 💛 <b>Dia das Mães: a gente se encontra na C&amp;A!</b></p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>' +
+        '<div class="day">Todo Mundo no Rio · [OT.1.0.0]</div>' +
+        '<div class="row in"><div class="bub">' +
+          '<p><b>Todo Mundo no Rio</b> está chegando, você já escolheu o look ideal para o momento? 💃🏻 Você pode contar com a <i><b>Personal Shopper da C&amp;A</b></i> para encontrar peças e acessórios para você brilhar ainda mais neste grande evento. ✨ <b>Vista sua melhor versão para a Noite La Reina!</b></p>' +
+          '<span class="meta">19:00</span>' +
+        '</div></div>';
+    }
+    scrollToBottom();
+  }
+}
+
+atualizarEstadoMenuLateral();
+reiniciar();
+</script>
+</body>
+</html>
